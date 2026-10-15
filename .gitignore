@@ -1,5 +1,6 @@
 # .gitignore
 data/uploads/
+core/data/uploads/
 data/db/
 artifacts/
 .venv/
@@ -11,3 +12,5 @@ node_modules/
 dist/
 .env
 .DS_Store
+test_render.py
+

@@ -84,13 +84,71 @@ def submit_review(job_id: str, pair_id: str, review_in: ReviewCreate, db: Sessio
     )
     db.add(label)
     
-    # Update stats incrementally? For MVP just add label
+    # Update decision directly on the pair so export and queries reflect human review
+    pair.decision = review_in.label
     db.commit()
     return {"status": "success", "label_id": label.id}
 
 from fastapi.responses import StreamingResponse
 import io
-import csv
+import os
+import pandas as pd
+from typing import Optional
+
+
+def _find_file(raw_path: str) -> Optional[str]:
+    """Robustly resolve dataset file path across local dev and containerized setups."""
+    if not raw_path:
+        return None
+    if os.path.isabs(raw_path) and os.path.exists(raw_path):
+        return raw_path
+
+    curr_dir = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        raw_path,
+        os.path.join(os.getcwd(), raw_path),
+        os.path.join(os.getcwd(), "core", raw_path),
+        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", raw_path)),
+        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", "..", raw_path)),
+        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", "..", "core", raw_path)),
+        os.path.abspath(os.path.join("/app", raw_path)),
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def _load_dataset_df(dataset: Optional[Dataset]) -> Optional[pd.DataFrame]:
+    """Loads dataset into DataFrame with string index corresponding to record IDs."""
+    if not dataset or not dataset.file_path:
+        return None
+    path = _find_file(dataset.file_path)
+    if not path:
+        return None
+
+    try:
+        df = pd.read_csv(path, dtype=str)
+    except UnicodeDecodeError:
+        try:
+            df = pd.read_csv(path, dtype=str, encoding="latin-1")
+        except Exception:
+            return None
+    except Exception:
+        return None
+
+    if df.empty:
+        return None
+
+    # Identify record ID column
+    for col in ["rec_id", "id", "ID", "recId", "record_id"]:
+        if col in df.columns:
+            df = df.set_index(col)
+            break
+
+    df.index = df.index.astype(str)
+    return df
+
 
 @router.get("/{job_id}/export")
 def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get_db)):
@@ -105,55 +163,61 @@ def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get
         query = query.filter(MatchPair.decision == "REVIEW")
     elif type == "non_matches":
         query = query.filter(MatchPair.decision == "NON_MATCH")
-        
+
     pairs = query.all()
     if not pairs:
-        return StreamingResponse(iter(["id_A,id_B,probability,decision\n"]), media_type="text/csv")
-        
-    # Read datasets to enrich CSV
-    dataset_a = db.query(Dataset).filter(Dataset.id == job.dataset_a_id).first()
-    dataset_b = db.query(Dataset).filter(Dataset.id == job.dataset_b_id).first()
-    
-    import os
-    import pandas as pd
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
-    
-    # Path handling (uploaded files are in core/data/uploads via dataset.file_path)
-    path_a = dataset_a.file_path if os.path.isabs(dataset_a.file_path) else os.path.join(base_dir, "core", dataset_a.file_path)
-    path_b = dataset_b.file_path if os.path.isabs(dataset_b.file_path) else os.path.join(base_dir, "core", dataset_b.file_path)
-    
-    try:
-        df_a = pd.read_csv(path_a, dtype=str).set_index("rec_id").add_prefix("A_")
-        df_b = pd.read_csv(path_b, dtype=str).set_index("rec_id").add_prefix("B_")
-    except Exception as e:
-        # Fallback to simple export if files missing or malformed
-        output = io.StringIO()
-        writer = csv.writer(output)
-        writer.writerow(["id_A", "id_B", "probability", "decision"])
-        for p in pairs:
-            writer.writerow([p.record_a_id, p.record_b_id, p.probability, p.decision])
-        output.seek(0)
         return StreamingResponse(
-            iter([output.getvalue()]),
+            iter(["id_A,id_B,decision,probability,confidence\n"]),
             media_type="text/csv",
             headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"}
         )
-        
-    # Build dataframe of pairs
-    pairs_data = [{"id_A": p.record_a_id, "id_B": p.record_b_id, "probability": p.probability, "decision": p.decision} for p in pairs]
-    df_pairs = pd.DataFrame(pairs_data)
-    
-    # Join Dataframes
-    df_export = df_pairs.merge(df_a, left_on="id_A", right_index=True, how="left")
-    df_export = df_export.merge(df_b, left_on="id_B", right_index=True, how="left")
-    
+
+    # Base pairs metadata
+    pairs_data = []
+    for p in pairs:
+        prob = float(p.probability) if p.probability is not None else 0.0
+        row_dict = {
+            "id_A": str(p.record_a_id),
+            "id_B": str(p.record_b_id),
+            "decision": str(p.decision),
+            "probability": round(prob, 4),
+            "confidence": f"{round(prob * 100, 1)}%",
+        }
+        pairs_data.append((row_dict, p.features))
+
+    df_pairs = pd.DataFrame([item[0] for item in pairs_data])
+
+    # Attempt to load original datasets for full descriptive attributes
+    dataset_a = db.query(Dataset).filter(Dataset.id == job.dataset_a_id).first()
+    dataset_b = db.query(Dataset).filter(Dataset.id == job.dataset_b_id).first()
+
+    df_a = _load_dataset_df(dataset_a)
+    df_b = _load_dataset_df(dataset_b)
+
+    df_export = df_pairs
+
+    if df_a is not None:
+        df_export = df_export.merge(df_a.add_prefix("A_"), left_on="id_A", right_index=True, how="left")
+    if df_b is not None:
+        df_export = df_export.merge(df_b.add_prefix("B_"), left_on="id_B", right_index=True, how="left")
+
+    # If raw dataset files were missing (e.g. wiped storage), unpack features as fallback
+    if df_a is None and df_b is None:
+        features_list = []
+        for _, feat in pairs_data:
+            features_list.append(feat if isinstance(feat, dict) else {})
+        if features_list and any(features_list):
+            df_feat = pd.DataFrame(features_list)
+            df_export = pd.concat([df_export, df_feat], axis=1)
+
     output = io.StringIO()
     df_export.to_csv(output, index=False)
     output.seek(0)
-    
+
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"}
     )
+
 
