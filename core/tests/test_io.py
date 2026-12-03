@@ -1,7 +1,9 @@
-import pytest
 import pandas as pd
-from matchiq.io.loader import load_csv, ValidationError
+import pytest
+
+from matchiq.io.loader import ValidationError, load_csv
 from matchiq.io.profiler import profile_dataframe
+
 
 def test_load_csv_utf8(tmp_path):
     p = tmp_path / "test.csv"

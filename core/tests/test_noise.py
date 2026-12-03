@@ -3,11 +3,20 @@ Tests for T2.1: noise operators — deterministic and table-driven.
 """
 import numpy as np
 import pytest
+
 from matchiq.synthetic.noise import (
-    typo_insert, typo_delete, typo_swap, typo_substitute,
-    initials, name_order_swap, add_title,
-    city_alias, phone_format, phone_typo, missing,
+    add_title,
+    city_alias,
+    initials,
+    missing,
+    name_order_swap,
+    phone_format,
+    phone_typo,
     random_string_typo,
+    typo_delete,
+    typo_insert,
+    typo_substitute,
+    typo_swap,
 )
 
 SEED = 42

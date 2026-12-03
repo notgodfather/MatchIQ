@@ -3,13 +3,14 @@ Tests for T3.1: Individual blockers.
 """
 import pandas as pd
 import pytest
+
 from matchiq.blocking.rules import (
+    _make_name_key,
     block_exact,
     block_name_key,
-    block_token,
     block_tfidf_knn,
+    block_token,
     combine_blocks,
-    _make_name_key,
 )
 
 

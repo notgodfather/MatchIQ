@@ -1,5 +1,7 @@
 import phonenumbers
+
 from .utils import clean_string
+
 
 def normalize_phone(phone: str | None) -> str | None:
     # Keep + for E.164 parsing

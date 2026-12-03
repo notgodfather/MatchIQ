@@ -1,6 +1,7 @@
-import pandas as pd
-import unicodedata
 import re
+import unicodedata
+
+import pandas as pd
 
 # Placeholders checked BEFORE stripping punctuation (lowercased raw)
 PLACEHOLDERS_RAW = {"", "na", "n/a", "null", "none", "-", "unknown", "0000000000", "n.a.", "n.a", "nan"}

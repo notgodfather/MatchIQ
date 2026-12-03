@@ -1,6 +1,8 @@
-import pandas as pd
 import csv
 from pathlib import Path
+
+import pandas as pd
+
 
 class ValidationError(Exception):
     pass
@@ -55,8 +57,8 @@ def load_csv(filepath: Path | str) -> pd.DataFrame:
     # Load with pandas
     try:
         df = pd.read_csv(filepath, sep=delimiter, encoding=used_encoding)
-    except Exception as e:
-        raise ValidationError(f"Failed to parse CSV: {e}")
+    except (OSError, ValueError, pd.errors.ParserError, pd.errors.EmptyDataError) as e:
+        raise ValidationError(f"Failed to parse CSV: {e}") from e
         
     if df.empty and df.columns.empty:
         raise ValidationError("File contains no data and no headers.")

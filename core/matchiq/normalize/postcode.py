@@ -1,5 +1,6 @@
 from .utils import clean_string
 
+
 def normalize_postcode(postcode: str | None) -> str | None:
     s = clean_string(postcode)
     if not s:

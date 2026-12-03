@@ -3,16 +3,16 @@ Tests for T4.1: Similarity functions and feature builder.
 """
 import numpy as np
 import pandas as pd
-import pytest
 
-from matchiq.features.similarity import (
-    exact_equal, jaro_winkler, norm_levenshtein, token_sort_ratio,
-    token_set_ratio, token_jaccard, phonetic_equal, length_diff,
-    initial_compatible, phone_edit_dist_le_1, phone_last_7_equal,
-    email_local_jaro, email_domain_equal, house_number_equal,
-    pincode_first_3_equal
-)
 from matchiq.features.builder import build_features
+from matchiq.features.similarity import (
+    dob_dm_swapped,
+    dob_year_equal,
+    exact_equal,
+    house_number_equal,
+    initial_compatible,
+    pincode_first_3_equal,
+)
 
 
 def test_exact_equal():
@@ -78,3 +78,25 @@ def test_build_features():
     assert a2_b2["name_missing"] == 0
     assert np.isnan(a2_b2["phone_exact"])  # because df_a phone is missing
     assert a2_b2["phone_missing"] == 1
+
+
+def test_dob_and_company_features():
+    assert dob_year_equal("1995-08-15", "1995-09-01") == 1.0
+    assert dob_year_equal("1995-08-15", "1994-08-15") == 0.0
+    assert dob_dm_swapped("1995-08-12", "1995-12-08") == 1.0
+    assert dob_dm_swapped("1995-08-12", "1995-08-12") == 0.0
+    assert np.isnan(dob_dm_swapped(None, "1995-08-12"))
+
+    df_a = pd.DataFrame([
+        {"id": "a1", "_norm_dob": "1995-08-12", "_norm_company": "acme"},
+    ]).set_index("id")
+    df_b = pd.DataFrame([
+        {"id": "b1", "_norm_dob": "1995-12-08", "_norm_company": "acme"},
+    ]).set_index("id")
+
+    feats = build_features(df_a, df_b, {("a1", "b1")})
+    row = feats.loc[("a1", "b1")]
+    assert row["dob_exact"] == 0.0
+    assert row["dob_year_equal"] == 1.0
+    assert row["dob_dm_swapped"] == 1.0
+    assert row["company_jaro"] == 1.0

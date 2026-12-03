@@ -1,5 +1,7 @@
-import yaml
 from pathlib import Path
+
+import yaml
+
 from .utils import clean_string
 
 TITLES_PATH = Path(__file__).parent / "resources" / "titles.yaml"

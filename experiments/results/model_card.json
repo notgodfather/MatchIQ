@@ -1,8 +1,55 @@
 {
+  "model_id": "lgbm_calibrated_v2",
   "model_type": "lgbm_calibrated",
+  "training_datasets": [
+    "synthetic-india",
+    "febrl4"
+  ],
+  "split_seed": 42,
+  "git_commit": "e7037d3",
+  "library_versions": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.6"
+  },
   "thresholds": {
-    "match": 0.04,
-    "review": 0.04
+    "match": 0.8,
+    "review": 0.29
+  },
+  "metrics": {
+    "precision_at_t_match": 0.9976,
+    "recall_at_t_match": 0.9805,
+    "f1_at_t_match": 0.989,
+    "auto_matches": 1258,
+    "review_count": 20,
+    "missed_true_below_t_review": 12,
+    "brier_score": 0.00021,
+    "pr_auc": 0.999159,
+    "roc_auc": 0.999983
+  },
+  "per_dataset_metrics": {
+    "synthetic_india_test": {
+      "precision_at_t_match": 1.0,
+      "recall_at_t_match": 0.9964,
+      "f1_at_t_match": 0.9982,
+      "auto_matches": 279,
+      "review_count": 4,
+      "missed_true_below_t_review": 0,
+      "brier_score": 4.2e-05,
+      "pr_auc": 1.0,
+      "roc_auc": 1.0
+    },
+    "febrl4_test": {
+      "precision_at_t_match": 0.9969,
+      "recall_at_t_match": 0.976,
+      "f1_at_t_match": 0.9864,
+      "auto_matches": 979,
+      "review_count": 16,
+      "missed_true_below_t_review": 12,
+      "brier_score": 0.000276,
+      "pr_auc": 0.998876,
+      "roc_auc": 0.999976
+    }
   },
   "features": [
     "name_jaro",
@@ -36,16 +83,28 @@
   ],
   "calibration_data": {
     "prob_true": [
-      0.0,
+      6.30159430335875e-05,
+      0.3333333333333333,
+      0.2,
+      0.3333333333333333,
+      0.6666666666666666,
+      0.5,
       1.0,
-      0.0,
-      0.9947643979057592
+      0.8,
+      0.8888888888888888,
+      0.9983987189751802
     ],
     "prob_pred": [
-      1.5464772045203778e-05,
-      0.5682504712257059,
-      0.7179011841026548,
-      0.9996965937181982
+      0.00017978746088717352,
+      0.14306137357669776,
+      0.2528817560634478,
+      0.352345006837916,
+      0.45726757370289045,
+      0.5354746029164634,
+      0.6660227981575894,
+      0.7507042894908265,
+      0.8663478318106483,
+      0.9991153406703989
     ]
   }
 }

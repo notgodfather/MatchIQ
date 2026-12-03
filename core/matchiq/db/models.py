@@ -1,12 +1,14 @@
 """
 SQLAlchemy models for MatchIQ.
 """
-from sqlalchemy import Column, String, Integer, Float, Boolean, ForeignKey, JSON, DateTime, Enum
-from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship
 import enum
 
+from sqlalchemy import JSON, Column, DateTime, Enum, Float, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+
 from matchiq.db.database import Base
+
 
 class JobStatus(str, enum.Enum):
     PENDING = "PENDING"

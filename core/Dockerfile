@@ -22,5 +22,5 @@ RUN mkdir -p data/uploads data/db \
 # Expose the port Render/Railway will route to
 EXPOSE 8000
 
-# Start the FastAPI backend
-CMD ["uvicorn", "matchiq.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Start the FastAPI backend after ensuring DB schema is up to date
+CMD ["sh", "-c", "alembic upgrade head && uvicorn matchiq.api.main:app --host 0.0.0.0 --port 8000"]

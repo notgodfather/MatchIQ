@@ -1,157 +1,226 @@
 """
 Jobs router for running and querying matching pipelines.
 """
+from __future__ import annotations
+
+import io
 import uuid
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query
+from typing import Annotated
+
+import numpy as np
+import pandas as pd
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from matchiq.api.schemas.job import (
+    JobAnalyticsResponse,
+    JobCreate,
+    JobResponse,
+    MatchPairResponse,
+    ReviewCreate,
+)
+from matchiq.api.services.dataset_io import load_dataset_df
+from matchiq.api.services.runner import _compute_confidence_histogram, run_job_background
 from matchiq.db.database import get_db
-from matchiq.db.models import Job, Dataset, MatchPair, ReviewLabel
-from matchiq.api.schemas.job import JobCreate, JobResponse, MatchPairResponse, ReviewCreate
-from matchiq.api.services.runner import run_job_background
+from matchiq.db.models import Dataset, Job, MatchPair, ReviewLabel
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
+
+def _row_to_clean_dict(df: pd.DataFrame | None, rec_id: str) -> dict | None:
+    if df is None or rec_id not in df.index:
+        return None
+    row = df.loc[rec_id]
+    if isinstance(row, pd.DataFrame):
+        row = row.iloc[0]
+    return {str(k): (None if pd.isna(v) else str(v)) for k, v in row.to_dict().items()}
+
+
+def _enrich_pairs(pairs: list[MatchPair], job: Job, db: Session) -> list[dict]:
+    if not pairs:
+        return []
+    dataset_a = db.query(Dataset).filter(Dataset.id == job.dataset_a_id).first()
+    dataset_b = db.query(Dataset).filter(Dataset.id == job.dataset_b_id).first()
+    df_a = load_dataset_df(dataset_a)
+    df_b = load_dataset_df(dataset_b)
+
+    enriched = []
+    for p in pairs:
+        enriched.append({
+            "id": p.id,
+            "job_id": p.job_id,
+            "record_a_id": p.record_a_id,
+            "record_b_id": p.record_b_id,
+            "probability": p.probability,
+            "decision": p.decision,
+            "features": p.features,
+            "record_a_data": _row_to_clean_dict(df_a, str(p.record_a_id)),
+            "record_b_data": _row_to_clean_dict(df_b, str(p.record_b_id)),
+        })
+    return enriched
+
+
 @router.post("", response_model=JobResponse)
-def create_job(job_in: JobCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    # Validate datasets exist
+def create_job(
+    job_in: JobCreate,
+    background_tasks: BackgroundTasks,
+    db: Annotated[Session, Depends(get_db)],
+):
     ds_a = db.query(Dataset).filter(Dataset.id == job_in.dataset_a_id).first()
     ds_b = db.query(Dataset).filter(Dataset.id == job_in.dataset_b_id).first()
     if not ds_a or not ds_b:
         raise HTTPException(status_code=400, detail="Invalid dataset IDs")
-        
+
     job_id = str(uuid.uuid4())
     job = Job(
         id=job_id,
         dataset_a_id=job_in.dataset_a_id,
         dataset_b_id=job_in.dataset_b_id,
         mapping_config=job_in.mapping_config,
-        model_id=job_in.model_id
+        model_id=job_in.model_id,
     )
-    
+
     db.add(job)
     db.commit()
     db.refresh(job)
-    
-    # Launch background task
+
     background_tasks.add_task(run_job_background, job_id)
-    
     return job
 
+
 @router.get("/{job_id}", response_model=JobResponse)
-def get_job(job_id: str, db: Session = Depends(get_db)):
+def get_job(job_id: str, db: Annotated[Session, Depends(get_db)]):
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
 
-@router.get("/{job_id}/results", response_model=List[MatchPairResponse])
+
+@router.get("/{job_id}/results", response_model=list[MatchPairResponse])
 def get_job_results(
-    job_id: str, 
-    decision: Optional[str] = None, 
-    page: int = Query(1, ge=1), 
-    page_size: int = Query(50, ge=1, le=1000),
-    db: Session = Depends(get_db)
+    job_id: str,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+    decision: str | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=1000)] = 50,
 ):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
     query = db.query(MatchPair).filter(MatchPair.job_id == job_id)
     if decision:
         query = query.filter(MatchPair.decision == decision)
-        
-    pairs = query.offset((page - 1) * page_size).limit(page_size).all()
-    return pairs
 
-@router.get("/{job_id}/review-queue", response_model=List[MatchPairResponse])
-def get_review_queue(job_id: str, limit: int = 10, db: Session = Depends(get_db)):
-    # Find REVIEW decisions that don't have a label yet
-    query = db.query(MatchPair).outerjoin(ReviewLabel, MatchPair.id == ReviewLabel.pair_id) \
-              .filter(MatchPair.job_id == job_id) \
-              .filter(MatchPair.decision == "REVIEW") \
-              .filter(ReviewLabel.id == None) \
-              .limit(limit)
-    return query.all()
+    total = query.count()
+    response.headers["X-Total-Count"] = str(total)
+    pairs = (
+        query.order_by(MatchPair.probability.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return _enrich_pairs(pairs, job, db)
+
+
+@router.get("/{job_id}/review-queue", response_model=list[MatchPairResponse])
+def get_review_queue(
+    job_id: str,
+    db: Annotated[Session, Depends(get_db)],
+    limit: int = 50,
+):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    pairs = (
+        db.query(MatchPair)
+        .outerjoin(ReviewLabel, MatchPair.id == ReviewLabel.pair_id)
+        .filter(MatchPair.job_id == job_id)
+        .filter(MatchPair.decision == "REVIEW")
+        .filter(ReviewLabel.id.is_(None))
+        .order_by(MatchPair.probability.desc())
+        .limit(limit)
+        .all()
+    )
+    return _enrich_pairs(pairs, job, db)
+
 
 @router.post("/{job_id}/reviews")
-def submit_review(job_id: str, pair_id: str, review_in: ReviewCreate, db: Session = Depends(get_db)):
+def submit_review(
+    job_id: str,
+    pair_id: str,
+    review_in: ReviewCreate,
+    db: Annotated[Session, Depends(get_db)],
+):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
     pair = db.query(MatchPair).filter(MatchPair.id == pair_id, MatchPair.job_id == job_id).first()
     if not pair:
         raise HTTPException(status_code=404, detail="Pair not found")
-        
+
     label = ReviewLabel(
         id=str(uuid.uuid4()),
         pair_id=pair_id,
-        label=review_in.label
+        label=review_in.label,
     )
     db.add(label)
-    
-    # Update decision directly on the pair so export and queries reflect human review
+
     pair.decision = review_in.label
+    db.flush()
+
+    all_pairs = db.query(MatchPair).filter(MatchPair.job_id == job_id).all()
+    stats = dict(job.stats or {})
+    stats["auto_matches"] = sum(1 for p in all_pairs if p.decision == "MATCH")
+    stats["reviews_needed"] = sum(1 for p in all_pairs if p.decision == "REVIEW")
+    stats["non_matches"] = sum(1 for p in all_pairs if p.decision == "NON_MATCH")
+    stats["total_candidates"] = len(all_pairs)
+    job.stats = stats
+
     db.commit()
     return {"status": "success", "label_id": label.id}
 
-from fastapi.responses import StreamingResponse
-import io
-import os
-import pandas as pd
-from typing import Optional
 
+@router.get("/{job_id}/analytics", response_model=JobAnalyticsResponse)
+def get_job_analytics(job_id: str, db: Annotated[Session, Depends(get_db)]):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
 
-def _find_file(raw_path: str) -> Optional[str]:
-    """Robustly resolve dataset file path across local dev and containerized setups."""
-    if not raw_path:
-        return None
-    if os.path.isabs(raw_path) and os.path.exists(raw_path):
-        return raw_path
+    pairs = db.query(MatchPair).filter(MatchPair.job_id == job_id).all()
+    reviewed_count = (
+        db.query(ReviewLabel)
+        .join(MatchPair, ReviewLabel.pair_id == MatchPair.id)
+        .filter(MatchPair.job_id == job_id)
+        .count()
+    )
 
-    curr_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
-        raw_path,
-        os.path.join(os.getcwd(), raw_path),
-        os.path.join(os.getcwd(), "core", raw_path),
-        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", raw_path)),
-        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", "..", raw_path)),
-        os.path.abspath(os.path.join(curr_dir, "..", "..", "..", "..", "core", raw_path)),
-        os.path.abspath(os.path.join("/app", raw_path)),
-    ]
-    for c in candidates:
-        if os.path.exists(c):
-            return c
-    return None
+    probs = [float(p.probability) for p in pairs if p.probability is not None]
+    stats = job.stats or {}
 
-
-def _load_dataset_df(dataset: Optional[Dataset]) -> Optional[pd.DataFrame]:
-    """Loads dataset into DataFrame with string index corresponding to record IDs."""
-    if not dataset or not dataset.file_path:
-        return None
-    path = _find_file(dataset.file_path)
-    if not path:
-        return None
-
-    try:
-        df = pd.read_csv(path, dtype=str)
-    except UnicodeDecodeError:
-        try:
-            df = pd.read_csv(path, dtype=str, encoding="latin-1")
-        except Exception:
-            return None
-    except Exception:
-        return None
-
-    if df.empty:
-        return None
-
-    # Identify record ID column
-    for col in ["rec_id", "id", "ID", "recId", "record_id"]:
-        if col in df.columns:
-            df = df.set_index(col)
-            break
-
-    df.index = df.index.astype(str)
-    return df
+    return JobAnalyticsResponse(
+        job_id=job_id,
+        total_candidates=len(pairs),
+        auto_matches=sum(1 for p in pairs if p.decision == "MATCH"),
+        reviews_needed=sum(1 for p in pairs if p.decision == "REVIEW"),
+        non_matches=sum(1 for p in pairs if p.decision == "NON_MATCH"),
+        reviewed_count=reviewed_count,
+        processing_time_s=stats.get("processing_time_s"),
+        mean_confidence=round(float(np.mean(probs)), 4) if probs else 0.0,
+        confidence_histogram=_compute_confidence_histogram(probs),
+    )
 
 
 @router.get("/{job_id}/export")
-def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get_db)):
+def export_job_results(
+    job_id: str,
+    db: Annotated[Session, Depends(get_db)],
+    type: str = "all",
+):
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -169,10 +238,9 @@ def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get
         return StreamingResponse(
             iter(["id_A,id_B,decision,probability,confidence\n"]),
             media_type="text/csv",
-            headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"}
+            headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"},
         )
 
-    # Base pairs metadata
     pairs_data = []
     for p in pairs:
         prob = float(p.probability) if p.probability is not None else 0.0
@@ -187,12 +255,11 @@ def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get
 
     df_pairs = pd.DataFrame([item[0] for item in pairs_data])
 
-    # Attempt to load original datasets for full descriptive attributes
     dataset_a = db.query(Dataset).filter(Dataset.id == job.dataset_a_id).first()
     dataset_b = db.query(Dataset).filter(Dataset.id == job.dataset_b_id).first()
 
-    df_a = _load_dataset_df(dataset_a)
-    df_b = _load_dataset_df(dataset_b)
+    df_a = load_dataset_df(dataset_a)
+    df_b = load_dataset_df(dataset_b)
 
     df_export = df_pairs
 
@@ -201,11 +268,8 @@ def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get
     if df_b is not None:
         df_export = df_export.merge(df_b.add_prefix("B_"), left_on="id_B", right_index=True, how="left")
 
-    # If raw dataset files were missing (e.g. wiped storage), unpack features as fallback
     if df_a is None and df_b is None:
-        features_list = []
-        for _, feat in pairs_data:
-            features_list.append(feat if isinstance(feat, dict) else {})
+        features_list = [feat if isinstance(feat, dict) else {} for _, feat in pairs_data]
         if features_list and any(features_list):
             df_feat = pd.DataFrame(features_list)
             df_export = pd.concat([df_export, df_feat], axis=1)
@@ -217,7 +281,7 @@ def export_job_results(job_id: str, type: str = "all", db: Session = Depends(get
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"}
+        headers={"Content-Disposition": f"attachment; filename=job_{job_id}_export.csv"},
     )
 
 

@@ -220,7 +220,7 @@ def create_pdf(output_filename="MatchIQ_Viva_Review_Guide.pdf"):
          "Users map disparate columns (e.g., 'Cust_Phone' and 'mob_no') to canonical fields: <code>name</code>, <code>phone</code>, <code>email</code>, <code>address</code>, <code>city</code>, <code>postcode</code>. Normalizers clean the data: phone strips country code (+91/0) to 10 digits; city normalizes Indian aliases ('Bangalore' → 'bengaluru'); name removes honorifics and converts to lowercase. Generates <code>_norm_*</code> columns."),
 
         ("Step 3: Blocking: Candidate Pair Generation (rules.py)",
-         "Comparing 10k × 10k records requires 100M comparisons (O(N×M)). Blocking avoids this by creating high-probability candidate pairs using a union of rules: (1) <b>Exact match</b> on normalized phone/email; (2) <b>Phonetic Name-Key</b> (Double Metaphone of last name + first initial + city); (3) <b>Token match</b> with a 1,000-pair safety cap. Cuts comparisons by ~98% with 100% pairs completeness."),
+         "Comparing 10k × 10k records requires 100M comparisons (O(N×M)). Blocking avoids this by creating high-probability candidate pairs using a union of rules: (1) <b>Exact match</b> on normalized phone/email; (2) <b>Phonetic Name-Key</b> (Metaphone of last name + first initial + city); (3) <b>Token match</b> with a 1,000-pair safety cap (plus optional chunked TF-IDF kNN). On Synthetic India, union blocking cuts comparisons by <b>97.39%</b> with <b>100%</b> pairs completeness (<b>98.85%</b> reduction on Febrl4)."),
 
         ("Step 4: Feature Engineering (28 Features, builder.py)",
          "Computes a 28-dimensional similarity vector for each candidate pair: Name (Jaro-Winkler, Levenshtein, Token Sort, Token Set, Jaccard, Initial compatibility, Double Metaphone, length diff); Address (Token Set, Jaccard, strict House Number regex match); Phone (exact, last 7 digits, edit dist ≤ 1); Email (exact, domain match, local-part Jaro); City & Postcode (exact, first-3 digits); plus 6 explicit <code>_missing</code> boolean flags."),
@@ -246,7 +246,7 @@ def create_pdf(output_filename="MatchIQ_Viva_Review_Guide.pdf"):
 
     # --- Section 4: Experimental Benchmarks ---
     story.append(Paragraph("4. Experimental Benchmarks & Evaluation Numbers", h1_style))
-    story.append(Paragraph("All metrics were strictly measured on the Synthetic India benchmark and cached in <code>experiments/results/</code>. Always quote these exact numbers in your viva:", body_style))
+    story.append(Paragraph("All metrics were strictly measured via 5-fold entity-level CV on the Synthetic India benchmark and cached in <code>experiments/results/e01_ml_baselines_synthetic_india.csv</code>. Always quote these exact numbers in your viva:", body_style))
 
     metrics_data = [
         [Paragraph("<b>Model / Method</b>", table_header_style), 
@@ -256,11 +256,12 @@ def create_pdf(output_filename="MatchIQ_Viva_Review_Guide.pdf"):
          Paragraph("<b>Training Time</b>", table_header_style),
          Paragraph("<b>Inference Time</b>", table_header_style)],
         
-        [Paragraph("B1: Name Jaro-Winkler ≥ 0.85", table_cell_style), Paragraph("96.72%", table_cell_style), Paragraph("87.59%", table_cell_style), Paragraph("91.93%", table_cell_style), Paragraph("—", table_cell_style), Paragraph("1.36 s", table_cell_style)],
-        [Paragraph("B2: Weighted Field Average", table_cell_style), Paragraph("20.91%", table_cell_style), Paragraph("100.0%", table_cell_style), Paragraph("34.59%", table_cell_style), Paragraph("—", table_cell_style), Paragraph("4.14 s", table_cell_style)],
-        [Paragraph("Logistic Regression", table_cell_style), Paragraph("96.45%", table_cell_style), Paragraph("99.83%", table_cell_style), Paragraph("98.11%", table_cell_style), Paragraph("0.45 s", table_cell_style), Paragraph("0.03 s", table_cell_style)],
-        [Paragraph("Random Forest", table_cell_style), Paragraph("100.0%", table_cell_style), Paragraph("99.65%", table_cell_style), Paragraph("99.82%", table_cell_style), Paragraph("1.85 s", table_cell_style), Paragraph("0.16 s", table_cell_style)],
-        [Paragraph("<b>LightGBM (Calibrated) ★</b>", table_cell_bold), Paragraph("<b>99.48%</b>", table_cell_bold), Paragraph("<b>99.65%</b>", table_cell_bold), Paragraph("<b>99.56%</b>", table_cell_bold), Paragraph("<b>2.56 s</b>", table_cell_bold), Paragraph("<b>0.14 s</b>", table_cell_bold)]
+        [Paragraph("B1: Name Fuzzy ≥ 0.92", table_cell_style), Paragraph("96.66%", table_cell_style), Paragraph("87.41%", table_cell_style), Paragraph("91.80%", table_cell_style), Paragraph("—", table_cell_style), Paragraph("1.00 s", table_cell_style)],
+        [Paragraph("B2: Weighted Field Average", table_cell_style), Paragraph("20.32%", table_cell_style), Paragraph("100.0%", table_cell_style), Paragraph("33.77%", table_cell_style), Paragraph("—", table_cell_style), Paragraph("2.15 s", table_cell_style)],
+        [Paragraph("Logistic Regression", table_cell_style), Paragraph("95.23%", table_cell_style), Paragraph("99.71%", table_cell_style), Paragraph("97.42%", table_cell_style), Paragraph("0.73 s", table_cell_style), Paragraph("0.02 s", table_cell_style)],
+        [Paragraph("Random Forest", table_cell_style), Paragraph("99.78%", table_cell_style), Paragraph("99.64%", table_cell_style), Paragraph("99.71%", table_cell_style), Paragraph("5.02 s", table_cell_style), Paragraph("0.18 s", table_cell_style)],
+        [Paragraph("XGBoost", table_cell_style), Paragraph("99.64%", table_cell_style), Paragraph("99.93%", table_cell_style), Paragraph("99.78%", table_cell_style), Paragraph("2.13 s", table_cell_style), Paragraph("0.06 s", table_cell_style)],
+        [Paragraph("<b>LightGBM (Calibrated) ★</b>", table_cell_bold), Paragraph("<b>99.78%</b>", table_cell_bold), Paragraph("<b>99.42%</b>", table_cell_bold), Paragraph("<b>99.60%</b>", table_cell_bold), Paragraph("<b>3.81 s</b>", table_cell_bold), Paragraph("<b>0.10 s</b>", table_cell_bold)]
     ]
     t_metrics = Table(metrics_data, colWidths=[154, 70, 70, 70, 70, 70])
     t_metrics.setStyle(TableStyle([
@@ -273,7 +274,7 @@ def create_pdf(output_filename="MatchIQ_Viva_Review_Guide.pdf"):
     story.append(t_metrics)
     story.append(Spacer(1, 6))
 
-    story.append(Paragraph("<b>Blocker Efficiency:</b> Reduction Ratio: <b>97.8%</b> (eliminates ~98% of unnecessary pairs) | Pairs Completeness: <b>100%</b> (zero true matches lost).", body_style))
+    story.append(Paragraph("<b>Blocker Efficiency (Union):</b> Reduction Ratio: <b>97.39%</b> (Synthetic India) / <b>98.85%</b> (Febrl4) | Pairs Completeness: <b>100%</b>. Combined Calibration (E5): <b>T_review = 0.29</b>, <b>T_match = 0.80</b> (Brier score <b>0.00021</b>, PR-AUC <b>0.9992</b>).", body_style))
     story.append(Spacer(1, 10))
 
     # --- Section 5: Tech Stack ---
@@ -318,8 +319,8 @@ def create_pdf(output_filename="MatchIQ_Viva_Review_Guide.pdf"):
         ("Q6: Why is the backend designed with an asynchronous job queue?",
          "Processing large datasets (parsing, blocking, feature extraction, inference) exceeds standard 10–30 second HTTP request timeouts. The <code>POST /jobs</code> endpoint returns a job UUID immediately, executes the workload via FastAPI <code>BackgroundTasks</code>, and lets the frontend poll progress."),
 
-        ("Q7: Why was the TF-IDF blocker disabled in production on Render?",
-         "Render's free cloud tier enforces a strict 512MB RAM ceiling. Computing a sparse cosine-distance matrix across 5,000+ records temporarily spiked memory past 512MB, triggering the Linux OOM killer. Our exact, phonetic, and token blockers retain 100% pairs completeness while using under 150MB."),
+        ("Q7: Why was the TF-IDF blocker disabled by default in production on Render?",
+         "Render's free cloud tier enforces a strict 512MB RAM ceiling. Computing a sparse cosine-distance matrix across 5,000+ records temporarily spiked memory past 512MB, triggering the Linux OOM killer. Our exact, phonetic, and token blockers retain 99.93% pairs completeness on Synthetic India (and 98.36% on Febrl4) within 512MB, and chunked TF-IDF can be re-enabled via MATCHIQ_ENABLE_TFIDF=true on larger instances."),
 
         ("Q8: How does your 1-to-1 conflict resolution algorithm work?",
          "If Record A1 matches both B1 (95%) and B2 (82%), we use a <b>Greedy 1-to-1 Resolution</b>: all candidate pairs are sorted by calibrated probability descending; the algorithm assigns A1 to B1, marks both records as seen, and prevents A1 from matching B2, guaranteeing a strict 1-to-1 linkage.")

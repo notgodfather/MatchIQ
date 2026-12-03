@@ -1,0 +1,11 @@
+train_regime,scenario,precision,recall,f1,pr_auc
+with_field_dropout,full,0.9948,0.9965,0.9956,1.0
+with_field_dropout,drop_phone,0.9947,0.9773,0.9859,0.998
+with_field_dropout,drop_email,0.9948,0.9948,0.9948,0.9982
+with_field_dropout,hard_mode_no_phone_email,0.9946,0.9703,0.9823,0.9943
+with_field_dropout,name_address_only,0.9946,0.9685,0.9814,0.9909
+no_field_dropout,full,0.993,0.9965,0.9948,0.9982
+no_field_dropout,drop_phone,0.997,0.5857,0.7379,0.9662
+no_field_dropout,drop_email,0.993,0.9895,0.9912,0.9947
+no_field_dropout,hard_mode_no_phone_email,0.9967,0.528,0.6903,0.9154
+no_field_dropout,name_address_only,1.0,0.5262,0.6896,0.8595

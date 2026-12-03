@@ -1,0 +1,7 @@
+train_dataset,test_dataset,model,precision,recall,f1,pr_auc
+febrl4,synthetic-india-shared,lr,0.8403,1.0,0.9132,0.8849
+febrl4,synthetic-india-shared,rf,0.8597,0.9807,0.9162,0.9253
+febrl4,synthetic-india-shared,lgbm,0.825,1.0,0.9041,0.8744
+synthetic-india-shared,febrl4,lr,0.9989,0.7028,0.8251,0.8924
+synthetic-india-shared,febrl4,rf,0.9994,0.7256,0.8408,0.9722
+synthetic-india-shared,febrl4,lgbm,0.9987,0.6214,0.7661,0.9041

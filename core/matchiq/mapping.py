@@ -12,10 +12,18 @@ Mapping format:
 from __future__ import annotations
 
 import pandas as pd
+
 from matchiq.normalize import (
-    normalize_name, normalize_phone, normalize_email,
-    normalize_city, normalize_postcode, normalize_address,
+    normalize_address,
+    normalize_city,
+    normalize_company,
+    normalize_dob,
+    normalize_email,
+    normalize_name,
+    normalize_phone,
+    normalize_postcode,
 )
+from matchiq.normalize.utils import clean_string
 
 CANONICAL_FIELDS = ("name", "phone", "email", "address", "city", "state", "postcode",
                     "company", "dob", "other_text")
@@ -28,9 +36,9 @@ NORMALIZERS: dict[str, callable] = {
     "city":       normalize_city,
     "state":      normalize_city,   # reuse city normalizer (alias lookup)
     "postcode":   normalize_postcode,
-    "company":    normalize_name,   # reuse: strip titles/punct; TODO: add suffix removal
-    "dob":        lambda x: x,      # passthrough; full date normalizer in later milestone
-    "other_text": lambda x: x,      # passthrough
+    "company":    normalize_company,
+    "dob":        normalize_dob,
+    "other_text": clean_string,
 }
 
 
@@ -53,7 +61,7 @@ def apply_mapping(df: pd.DataFrame, mapping: dict, side: str) -> pd.DataFrame:
             continue
 
         # Concatenate columns (treat NaN as empty string for concat, then replace "" → None)
-        def concat_row(row):
+        def concat_row(row, cols=cols):
             parts = [str(row[c]).strip() for c in cols if c in row.index and not pd.isna(row[c])]
             return " ".join(parts) if parts else None
 
@@ -64,7 +72,7 @@ def apply_mapping(df: pd.DataFrame, mapping: dict, side: str) -> pd.DataFrame:
 
         normalizer = NORMALIZERS.get(field, lambda x: x)
         result[norm_col] = result[raw_col].apply(
-            lambda v: normalizer(v) if v is not None else None
+            lambda v, fn=normalizer: fn(v) if v is not None else None
         )
 
     return result

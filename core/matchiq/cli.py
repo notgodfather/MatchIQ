@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
-import time
 from pathlib import Path
 
 import pandas as pd
@@ -24,9 +22,9 @@ DATA_DIR      = PROJECT_ROOT / "data" / "raw"
 
 def run_baseline(dataset: str, hard_mode: bool = False):
     """Load dataset, apply mapping, run B0/B1/B2 baselines, print and save results."""
+    from matchiq.baselines import baseline_b0, baseline_b1, baseline_b2
     from matchiq.io.loader import load_csv
     from matchiq.mapping import apply_mapping
-    from matchiq.baselines import baseline_b0, baseline_b1, baseline_b2
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -111,7 +109,7 @@ def run_baseline(dataset: str, hard_mode: bool = False):
     all_keys: list[str] = []
     seen: set[str] = set()
     for r in results:
-        for k in r.keys():
+        for k in r:
             if k not in seen:
                 all_keys.append(k)
                 seen.add(k)
@@ -148,8 +146,9 @@ def main():
     if args.command == "baseline":
         run_baseline(args.dataset, hard_mode=getattr(args, "hard_mode", False))
     elif args.command == "run":
-        from matchiq.pipeline import run_pipeline
         import json
+
+        from matchiq.pipeline import run_pipeline
         with open(args.mapping, "r") as f:
             mapping = json.load(f)
         run_pipeline(

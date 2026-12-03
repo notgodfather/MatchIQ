@@ -1,16 +1,20 @@
 """
 Pydantic schemas for Jobs.
 """
-from pydantic import BaseModel
-from typing import Optional, Any, Dict, List
 from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
 from matchiq.db.models import JobStatus
+
 
 class JobCreate(BaseModel):
     dataset_a_id: str
     dataset_b_id: str
-    mapping_config: Dict[str, Any]
-    model_id: Optional[str] = None
+    mapping_config: dict[str, Any]
+    model_id: str | None = None
+
 
 class JobResponse(BaseModel):
     id: str
@@ -19,13 +23,13 @@ class JobResponse(BaseModel):
     status: JobStatus
     stage: str
     progress: float
-    error: Optional[str] = None
-    stats: Optional[Any] = None
+    error: str | None = None
+    stats: Any | None = None
     created_at: datetime
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class MatchPairResponse(BaseModel):
     id: str
@@ -34,10 +38,31 @@ class MatchPairResponse(BaseModel):
     record_b_id: str
     probability: float
     decision: str
-    features: Optional[Dict[str, Any]] = None
+    features: dict[str, Any] | None = None
+    record_a_data: dict[str, Any] | None = None
+    record_b_data: dict[str, Any] | None = None
 
-    class Config:
-        from_attributes = True
-        
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ReviewCreate(BaseModel):
-    label: str # "MATCH" or "NON_MATCH"
+    label: Literal["MATCH", "NON_MATCH"]
+
+
+class ConfidenceBin(BaseModel):
+    bin: str
+    min: float
+    max: float
+    count: int
+
+
+class JobAnalyticsResponse(BaseModel):
+    job_id: str
+    total_candidates: int
+    auto_matches: int
+    reviews_needed: int
+    non_matches: int
+    reviewed_count: int
+    processing_time_s: float | None = None
+    mean_confidence: float
+    confidence_histogram: list[ConfidenceBin]

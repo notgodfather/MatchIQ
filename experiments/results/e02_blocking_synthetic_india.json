@@ -1,36 +1,41 @@
 {
   "blocker_exact_phone": {
-    "time_s": 0.006,
+    "time_s": 0.003,
     "candidates": 1204,
     "completeness": 0.8121428571428572,
+    "marginal_completeness": 0.8121428571428572,
     "reduction_ratio": 0.9997263636363637
   },
   "blocker_exact_email": {
-    "time_s": 0.006,
+    "time_s": 0.003,
     "candidates": 929,
     "completeness": 0.6335714285714286,
+    "marginal_completeness": 0.12571428571428572,
     "reduction_ratio": 0.9997888636363637
   },
   "blocker_name_key": {
-    "time_s": 0.108,
+    "time_s": 0.062,
     "candidates": 1268,
     "completeness": 0.8528571428571429,
+    "marginal_completeness": 0.05285714285714286,
     "reduction_ratio": 0.9997118181818182
   },
   "blocker_token_name_address": {
-    "time_s": 0.027,
+    "time_s": 0.016,
     "candidates": 46934,
     "completeness": 0.9992857142857143,
+    "marginal_completeness": 0.008571428571428572,
     "reduction_ratio": 0.9893331818181819
   },
   "blocker_tfidf_knn": {
-    "time_s": 0.384,
+    "time_s": 0.212,
     "candidates": 100000,
     "completeness": 1.0,
+    "marginal_completeness": 0.0007142857142857143,
     "reduction_ratio": 0.9772727272727273
   },
   "union": {
-    "time_s": 0.531,
+    "time_s": 0.297,
     "candidates": 114943,
     "completeness": 1.0,
     "reduction_ratio": 0.973876590909091,

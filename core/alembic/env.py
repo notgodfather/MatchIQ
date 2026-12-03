@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
@@ -18,10 +17,13 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 import os
 import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from matchiq.db.database import Base
-from matchiq.db.models import Dataset, Job, MatchPair, ReviewLabel
+import matchiq.db.models  # noqa: F401 - register models with Base.metadata
+from matchiq.db.database import SQLALCHEMY_DATABASE_URL, Base
+
 target_metadata = Base.metadata
+config.set_main_option("sqlalchemy.url", SQLALCHEMY_DATABASE_URL)
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

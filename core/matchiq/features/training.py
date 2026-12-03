@@ -4,9 +4,10 @@ Training set builder with entity-level splits and field dropout.
 from __future__ import annotations
 
 import collections
+
 import numpy as np
 import pandas as pd
-from typing import Sequence
+
 from matchiq.features.builder import build_features
 
 
@@ -108,7 +109,7 @@ def apply_field_dropout(
     
     # Identify fields from column names (e.g., name_jaro -> name)
     # The prefix before '_' is the field name.
-    fields = set(col.split('_')[0] for col in df_out.columns if '_' in col)
+    fields = {col.split("_")[0] for col in df_out.columns if "_" in col}
 
     for field in fields:
         field_cols = [c for c in df_out.columns if c.startswith(field + "_")]

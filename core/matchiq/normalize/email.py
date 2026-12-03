@@ -1,5 +1,6 @@
 from .utils import clean_string
 
+
 def normalize_email(email: str | None) -> str | None:
     # We keep @ and . and + for email structure
     s = clean_string(email, keep_punct="@.+")

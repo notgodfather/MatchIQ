@@ -1,24 +1,27 @@
 {
   "blocker_name_key": {
-    "time_s": 0.241,
+    "time_s": 0.137,
     "candidates": 2502,
     "completeness": 0.499,
+    "marginal_completeness": 0.499,
     "reduction_ratio": 0.99989992
   },
   "blocker_token_name_address": {
-    "time_s": 0.107,
+    "time_s": 0.072,
     "candidates": 98117,
     "completeness": 0.9836,
+    "marginal_completeness": 0.4906,
     "reduction_ratio": 0.99607532
   },
   "blocker_tfidf_knn": {
-    "time_s": 1.466,
+    "time_s": 0.757,
     "candidates": 250000,
     "completeness": 1.0,
+    "marginal_completeness": 0.0104,
     "reduction_ratio": 0.99
   },
   "union": {
-    "time_s": 1.814,
+    "time_s": 0.966,
     "candidates": 287717,
     "completeness": 1.0,
     "reduction_ratio": 0.98849132,

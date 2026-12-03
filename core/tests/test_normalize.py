@@ -1,11 +1,17 @@
 import pytest
-import pandas as pd
+
 from matchiq.normalize import (
-    normalize_name, sorted_name,
-    normalize_phone, normalize_email,
-    normalize_city, normalize_postcode,
-    normalize_address
+    normalize_address,
+    normalize_city,
+    normalize_company,
+    normalize_dob,
+    normalize_email,
+    normalize_name,
+    normalize_phone,
+    normalize_postcode,
+    sorted_name,
 )
+
 
 @pytest.mark.parametrize("input_val, expected", [
     ("Mr. Rahul Kumar", "rahul kumar"),
@@ -112,3 +118,29 @@ def test_normalize_postcode(input_val, expected):
 ])
 def test_normalize_address(input_val, expected):
     assert normalize_address(input_val) == expected
+
+
+@pytest.mark.parametrize("input_val, expected", [
+    ("Acme Pvt. Ltd.", "acme"),
+    ("Tata Consultancy Services Ltd", "tata consultancy"),
+    ("Infosys Technologies Limited", "infosys"),
+    ("A & B Enterprises", "a b"),
+    ("Reliance Industries and Co.", "reliance industries"),
+    ("N/A", None),
+    (None, None),
+])
+def test_normalize_company(input_val, expected):
+    assert normalize_company(input_val) == expected
+
+
+@pytest.mark.parametrize("input_val, expected", [
+    ("1995-08-15", "1995-08-15"),
+    ("19151111", "1915-11-11"),
+    ("15/08/1995", "1995-08-15"),
+    ("15-08-1995", "1995-08-15"),
+    ("19900512.0", "1990-05-12"),
+    ("invalid", None),
+    (None, None),
+])
+def test_normalize_dob(input_val, expected):
+    assert normalize_dob(input_val) == expected

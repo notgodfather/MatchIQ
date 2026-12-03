@@ -4,37 +4,43 @@ Model training and wrapper functions.
 from __future__ import annotations
 
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
 from lightgbm import LGBMClassifier
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from xgboost import XGBClassifier
 
 
 def get_estimator(model_type: str = "lgbm", calibrate: bool = True, cv: int | str = "prefit"):
     """
     Returns an instantiated scikit-learn compatible estimator.
-    
-    Supported types: 'lr' (Logistic Regression), 'rf' (Random Forest), 'lgbm' (LightGBM).
+
+    Supported types: 'lr', 'rf', 'lgbm', 'xgb'.
     If calibrate is True, wraps the estimator in CalibratedClassifierCV.
     """
     if model_type == "lr":
-        # Logistic Regression needs imputation for NaNs
         clf = Pipeline([
             ("imputer", SimpleImputer(strategy="constant", fill_value=0.0)),
-            ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42))
+            ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
         ])
     elif model_type == "rf":
-        # Random Forest in scikit-learn also doesn't handle NaNs out of the box in older versions, 
-        # but does in newer. We impute to be safe.
         clf = Pipeline([
             ("imputer", SimpleImputer(strategy="constant", fill_value=-1.0)),
-            ("clf", RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1))
+            ("clf", RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1)),
         ])
     elif model_type == "lgbm":
-        # LightGBM handles NaNs natively
         clf = LGBMClassifier(n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1, verbose=-1)
+    elif model_type == "xgb":
+        clf = XGBClassifier(
+            n_estimators=100,
+            max_depth=6,
+            learning_rate=0.1,
+            random_state=42,
+            n_jobs=-1,
+            eval_metric="logloss",
+        )
     else:
         raise ValueError(f"Unknown model_type {model_type}")
         

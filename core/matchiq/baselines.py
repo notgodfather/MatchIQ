@@ -12,9 +12,11 @@ vectorized string comparison.
 from __future__ import annotations
 
 import time
-import pandas as pd
+
 import numpy as np
-from rapidfuzz import process, fuzz
+import pandas as pd
+from rapidfuzz import fuzz, process
+
 from matchiq.evaluation import evaluate
 
 

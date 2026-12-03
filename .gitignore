@@ -1,6 +1,10 @@
 # .gitignore
+data/raw/
+data/synthetic/
 data/uploads/
+core/data/raw/
 core/data/uploads/
+core/*.db
 data/db/
 artifacts/
 .venv/

@@ -4,14 +4,25 @@ Feature builder. Given candidate pairs and DataFrames A & B, computes features.
 from __future__ import annotations
 
 import pandas as pd
-import numpy as np
 
 from matchiq.features.similarity import (
-    exact_equal, jaro_winkler, norm_levenshtein, token_sort_ratio,
-    token_set_ratio, token_jaccard, phonetic_equal, length_diff,
-    initial_compatible, phone_edit_dist_le_1, phone_last_7_equal,
-    email_local_jaro, email_domain_equal, house_number_equal,
-    pincode_first_3_equal
+    dob_dm_swapped,
+    dob_year_equal,
+    email_domain_equal,
+    email_local_jaro,
+    exact_equal,
+    house_number_equal,
+    initial_compatible,
+    jaro_winkler,
+    length_diff,
+    norm_levenshtein,
+    phone_edit_dist_le_1,
+    phone_last_7_equal,
+    phonetic_equal,
+    pincode_first_3_equal,
+    token_jaccard,
+    token_set_ratio,
+    token_sort_ratio,
 )
 
 
@@ -93,10 +104,47 @@ def build_features(df_a: pd.DataFrame, df_b: pd.DataFrame, candidate_pairs: set[
     if "_norm_postcode" in df_a.columns and "_norm_postcode" in df_b.columns:
         a_post = a_records["_norm_postcode"]
         b_post = b_records["_norm_postcode"]
-        
+
         feature_dict["postcode_exact"] = [exact_equal(a, b) for a, b in zip(a_post, b_post)]
         feature_dict["postcode_first_3"] = [pincode_first_3_equal(a, b) for a, b in zip(a_post, b_post)]
         feature_dict["postcode_missing"] = [1 if pd.isna(a) or pd.isna(b) else 0 for a, b in zip(a_post, b_post)]
+
+    # --- STATE ---
+    if "_norm_state" in df_a.columns and "_norm_state" in df_b.columns:
+        a_state = a_records["_norm_state"]
+        b_state = b_records["_norm_state"]
+
+        feature_dict["state_exact"] = [exact_equal(a, b) for a, b in zip(a_state, b_state)]
+        feature_dict["state_jaro"] = [jaro_winkler(a, b) for a, b in zip(a_state, b_state)]
+        feature_dict["state_missing"] = [1 if pd.isna(a) or pd.isna(b) else 0 for a, b in zip(a_state, b_state)]
+
+    # --- DOB ---
+    if "_norm_dob" in df_a.columns and "_norm_dob" in df_b.columns:
+        a_dob = a_records["_norm_dob"]
+        b_dob = b_records["_norm_dob"]
+
+        feature_dict["dob_exact"] = [exact_equal(a, b) for a, b in zip(a_dob, b_dob)]
+        feature_dict["dob_year_equal"] = [dob_year_equal(a, b) for a, b in zip(a_dob, b_dob)]
+        feature_dict["dob_dm_swapped"] = [dob_dm_swapped(a, b) for a, b in zip(a_dob, b_dob)]
+        feature_dict["dob_missing"] = [1 if pd.isna(a) or pd.isna(b) else 0 for a, b in zip(a_dob, b_dob)]
+
+    # --- COMPANY ---
+    if "_norm_company" in df_a.columns and "_norm_company" in df_b.columns:
+        a_comp = a_records["_norm_company"]
+        b_comp = b_records["_norm_company"]
+
+        feature_dict["company_token_set"] = [token_set_ratio(a, b) for a, b in zip(a_comp, b_comp)]
+        feature_dict["company_jaro"] = [jaro_winkler(a, b) for a, b in zip(a_comp, b_comp)]
+        feature_dict["company_missing"] = [1 if pd.isna(a) or pd.isna(b) else 0 for a, b in zip(a_comp, b_comp)]
+
+    # --- OTHER TEXT ---
+    if "_norm_other_text" in df_a.columns and "_norm_other_text" in df_b.columns:
+        a_other = a_records["_norm_other_text"]
+        b_other = b_records["_norm_other_text"]
+
+        feature_dict["other_token_jaccard"] = [token_jaccard(a, b) for a, b in zip(a_other, b_other)]
+        feature_dict["other_token_set"] = [token_set_ratio(a, b) for a, b in zip(a_other, b_other)]
+        feature_dict["other_missing"] = [1 if pd.isna(a) or pd.isna(b) else 0 for a, b in zip(a_other, b_other)]
 
     # Build DataFrame
     features_df = pd.DataFrame(feature_dict)

@@ -25,17 +25,22 @@ Usage:
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import pandas as pd
 from faker import Faker
 
 from matchiq.synthetic.noise import (
-    random_string_typo, initials, name_order_swap, add_title,
-    city_alias, phone_format, phone_typo, missing,
+    add_title,
+    city_alias,
+    initials,
+    name_order_swap,
+    phone_format,
+    phone_typo,
+    random_string_typo,
 )
 
 fake = Faker("en_IN")

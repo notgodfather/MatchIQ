@@ -1,17 +1,18 @@
 """
 Pydantic schemas for Datasets.
 """
-from pydantic import BaseModel
-from typing import Optional, Any
 from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
 
 class DatasetResponse(BaseModel):
     id: str
     filename: str
     size_bytes: int
     row_count: int
-    profile_data: Optional[Any] = None
+    profile_data: Any | None = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

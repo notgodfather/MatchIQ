@@ -1,15 +1,15 @@
 """
 Tests for T2.2: synthetic data generator.
 """
+
 import pandas as pd
-import pytest
-from pathlib import Path
+
 from matchiq.synthetic.generator import GeneratorConfig, generate
 
 
 def test_generate_creates_files(tmp_path):
     cfg = GeneratorConfig(n_entities=100, seed=42)
-    summary = generate(cfg, out_dir=tmp_path)
+    generate(cfg, out_dir=tmp_path)
 
     assert (tmp_path / "A.csv").exists()
     assert (tmp_path / "B.csv").exists()

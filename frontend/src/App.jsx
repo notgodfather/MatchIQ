@@ -1,362 +1,682 @@
-import { useState, useEffect } from 'react';
-import { Upload, ArrowRight, Settings2, Database, Search, Library, CheckCircle2, Fingerprint, Zap, Layers } from 'lucide-react';
-import PixelSnow from './PixelSnow';
-import ParticleText from './ParticleText';
+import { useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  Database,
+  FileSpreadsheet,
+  GitMerge,
+  Play,
+  Upload,
+  X,
+} from 'lucide-react';
 import MappingView from './MappingView';
 import ProgressView from './ProgressView';
 import ResultsView from './ResultsView';
+import TopBar from './components/TopBar';
 
-// Holographic Entity Resolution HUD Animation
-function HolographicResolutionHUD() {
-  const [stage, setStage] = useState(0);
+const TRACE_CASES = [
+  {
+    id: 'alias',
+    label: 'Typo + Alias',
+    decision: 'MATCH',
+    prob: '0.994',
+    a: { name: 'Rahul Kumar', phone: '9876543210', city: 'Bangalore', address: '12 MG Rd' },
+    b: { name: 'R. Kumaar', phone: '+91 98765 43210', city: 'Bengaluru', address: '12 M.G. Road' },
+    normA: 'rahul kumar · 9876543210 · bengaluru',
+    normB: 'r kumaar · 9876543210 · bengaluru',
+    features: [
+      ['phone_exact', '1.00'],
+      ['name_initial_comp', '1.00'],
+      ['city_exact', '1.00'],
+      ['address_token_set', '0.94'],
+    ],
+  },
+  {
+    id: 'hard',
+    label: 'No Phone (Hard Mode)',
+    decision: 'MATCH',
+    prob: '0.968',
+    a: { name: 'Priya Nair', phone: '—', city: 'Cochin', address: '45 Marine Drive' },
+    b: { name: 'P. Nair', phone: '—', city: 'Kochi', address: '45 Marine Dr' },
+    normA: 'priya nair · kochi · 45 marine drive',
+    normB: 'p nair · kochi · 45 marine drive',
+    features: [
+      ['name_initial_comp', '1.00'],
+      ['city_exact', '1.00'],
+      ['address_house_num', '1.00'],
+      ['phone_missing', '1'],
+    ],
+  },
+  {
+    id: 'hardneg',
+    label: 'Hard Negative',
+    decision: 'NON_MATCH',
+    prob: '0.042',
+    a: { name: 'Rahul Sharma', phone: '9811100011', city: 'Bengaluru', address: '18 Indiranagar' },
+    b: { name: 'Rohit Sharma', phone: '—', city: 'Bengaluru', address: '18 Indiranagar' },
+    normA: 'rahul sharma · 9811100011 · bengaluru',
+    normB: 'rohit sharma · — · bengaluru',
+    features: [
+      ['name_jaro', '0.81'],
+      ['name_exact', '0.00'],
+      ['address_token_set', '1.00'],
+      ['phone_missing', '1'],
+    ],
+  },
+];
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStage((prev) => (prev + 1) % 3);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, []);
+const BENCHMARK_ROWS = [
+  { model: 'B1 · Fuzzy Name (>= 0.92)', india: '0.9180 ± 0.0215', hard: '0.9180 ± 0.0215', febrl: '0.7820 ± 0.0165', latency: '0.995s' },
+  { model: 'B2 · Weighted Field Avg', india: '0.3377 ± 0.0094', hard: '0.1107 ± 0.0032', febrl: '0.0546 ± 0.0018', latency: '2.149s' },
+  { model: 'Logistic Regression', india: '0.9742 ± 0.0084', hard: '0.9656 ± 0.0065', febrl: '0.9968 ± 0.0016', latency: '0.021s' },
+  { model: 'Random Forest', india: '0.9971 ± 0.0048', hard: '0.9913 ± 0.0047', febrl: '0.9957 ± 0.0025', latency: '0.182s' },
+  { model: 'XGBoost', india: '0.9978 ± 0.0039', hard: '0.9936 ± 0.0038', febrl: '0.9980 ± 0.0009', latency: '0.060s' },
+  { model: 'LightGBM (Calibrated)', india: '0.9960 ± 0.0051', hard: '0.9935 ± 0.0046', febrl: '0.9977 ± 0.0014', latency: '0.101s', active: true },
+];
+
+const DEMO_PRESETS = [
+  {
+    id: 'quick_demo',
+    name: '01_quick_demo_india',
+    rows: '200 × 220',
+    desc: 'Indian customer records with typos, aliases, and contact fields',
+  },
+  {
+    id: 'hard_mode',
+    name: '03_synthetic_india_hard_mode',
+    rows: '500 × 550',
+    desc: 'Phone and email stripped; tests name, address, and city linkage',
+  },
+  {
+    id: 'febrl1',
+    name: '05_febrl1_australia',
+    rows: '500 × 500',
+    desc: 'Classic Australian record linkage benchmark (multi-part addresses)',
+  },
+];
+
+function TraceInspector() {
+  const [idx, setIdx] = useState(0);
+  const item = TRACE_CASES[idx];
+  const isMatch = item.decision === 'MATCH';
 
   return (
-    <div className="relative w-full max-w-4xl h-[400px] mx-auto mt-12 mb-16 flex items-center justify-center font-mono text-[11px] perspective-1000">
-      
-      {/* Decorative HUD Rings */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
-        <div className="w-[600px] h-[600px] border border-emerald-500/30 rounded-full animate-[spin_60s_linear_infinite]"></div>
-        <div className="absolute w-[400px] h-[400px] border border-sky-500/30 rounded-full animate-[spin_40s_linear_infinite_reverse]"></div>
+    <div className="overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
+      {/* Window Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900/50 px-3 py-2">
+        <div className="flex items-center gap-1">
+          {TRACE_CASES.map((tc, i) => (
+            <button
+              key={tc.id}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                i === idx
+                  ? 'bg-zinc-800 text-zinc-100'
+                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+              }`}
+            >
+              {tc.label}
+            </button>
+          ))}
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+            isMatch
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${isMatch ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+          {item.decision} · {item.prob}
+        </span>
       </div>
 
-      {/* Left Data Node */}
-      <div className={`absolute transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        stage === 2 ? 'opacity-0 scale-90 blur-xl translate-x-0' : 'opacity-100 scale-100 blur-0 -translate-x-32 md:-translate-x-48'
-      } bg-[#040608]/80 backdrop-blur-xl border border-white/5 rounded-2xl p-5 w-72 shadow-[0_0_50px_rgba(0,0,0,0.8)] z-10 transform-gpu`}>
-        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2 text-emerald-400/80 uppercase tracking-widest text-[9px]">
-            <Database className="w-3 h-3" /> Source_Alpha
+      {/* Record Diff */}
+      <div className="grid grid-cols-2 divide-x divide-zinc-800 border-b border-zinc-800 text-xs">
+        <div className="p-3.5">
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Record A</div>
+          <dl className="space-y-1.5 font-mono text-[11px]">
+            {Object.entries(item.a).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-2">
+                <dt className="text-zinc-500">{k}</dt>
+                <dd className="truncate text-zinc-200">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="p-3.5">
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Record B</div>
+          <dl className="space-y-1.5 font-mono text-[11px]">
+            {Object.entries(item.b).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-2">
+                <dt className="text-zinc-500">{k}</dt>
+                <dd className={`truncate ${v === '—' ? 'text-zinc-600' : 'text-zinc-200'}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+
+      {/* Normalized Key Trace */}
+      <div className="border-b border-zinc-800 bg-[#0c0c0e] px-3.5 py-2.5 font-mono text-[11px]">
+        <div className="truncate text-zinc-500">
+          norm(A): <span className="text-zinc-300">{item.normA}</span>
+        </div>
+        <div className="mt-0.5 truncate text-zinc-500">
+          norm(B): <span className="text-zinc-300">{item.normB}</span>
+        </div>
+      </div>
+
+      {/* Feature Vector Slice */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 p-3.5 font-mono text-[11px] tabular-nums">
+        {item.features.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between border-b border-zinc-800/60 pb-1">
+            <span className="text-zinc-400">{k}</span>
+            <span className="text-zinc-100">{v}</span>
           </div>
-          <span className="text-white/30 text-[9px]">ID: A-7892</span>
-        </div>
-        <div className="space-y-3 text-slate-400">
-          <div className="flex justify-between"><span className="text-slate-600">FirstName</span><span className="text-slate-200">Jon</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">LastName</span><span className="text-slate-200">Doe</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">Contact</span><span className="text-slate-200">j@doe.com</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">Phone</span><span className="text-slate-200">555-0192</span></div>
-        </div>
-      </div>
-
-      {/* Right Data Node */}
-      <div className={`absolute transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        stage === 2 ? 'opacity-0 scale-90 blur-xl translate-x-0' : 'opacity-100 scale-100 blur-0 translate-x-32 md:translate-x-48'
-      } bg-[#040608]/80 backdrop-blur-xl border border-white/5 rounded-2xl p-5 w-72 shadow-[0_0_50px_rgba(0,0,0,0.8)] z-10 transform-gpu`}>
-        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2 text-sky-400/80 uppercase tracking-widest text-[9px]">
-            <Database className="w-3 h-3" /> Source_Beta
-          </div>
-          <span className="text-white/30 text-[9px]">ID: B-4410</span>
-        </div>
-        <div className="space-y-3 text-slate-400">
-          <div className="flex justify-between"><span className="text-slate-600">Full_Name</span><span className="text-slate-200">Johnathan Doe</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">Email_Addr</span><span className="text-slate-200">john.doe@gmail.com</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">Mobile</span><span className="text-slate-200">+1-555-0192</span></div>
-          <div className="flex justify-between"><span className="text-slate-600">Company</span><span className="text-rose-400/80">NULL</span></div>
-        </div>
-      </div>
-
-      {/* ML Processing HUD (Stage 1) */}
-      <div className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-700 z-0 ${
-        stage === 1 ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
-      }`}>
-        <div className="w-[600px] h-[1px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent relative">
-           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/90 backdrop-blur-md px-4 py-2 border border-white/10 rounded-full text-emerald-400 flex items-center gap-2 shadow-[0_0_30px_rgba(52,211,153,0.15)] uppercase tracking-widest">
-             <Zap className="w-3 h-3 text-emerald-400 animate-pulse" /> Neural Match: 99.8%
-           </div>
-           {/* HUD Scanning Beams */}
-           <div className="absolute top-1/2 left-1/4 w-[100px] h-[1px] bg-white -translate-y-1/2 animate-[scan_1s_ease-in-out_infinite_alternate] shadow-[0_0_15px_#fff]"></div>
-        </div>
-      </div>
-
-      {/* Golden Record (Stage 2) */}
-      <div className={`absolute transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        stage === 2 ? 'opacity-100 scale-110 blur-0 translate-y-0' : 'opacity-0 scale-75 blur-2xl translate-y-12'
-      } bg-gradient-to-b from-[#0a1118]/95 to-[#040608]/95 backdrop-blur-2xl border border-emerald-500/40 rounded-2xl p-6 w-[340px] shadow-[0_0_80px_rgba(52,211,153,0.15)] z-20`}>
-        <div className="absolute -top-px left-1/2 -translate-x-1/2 w-32 h-[1px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
-        <div className="flex items-center justify-between mb-5 border-b border-emerald-500/20 pb-4">
-          <div className="flex items-center gap-2 text-emerald-400 font-bold tracking-widest text-[10px]">
-            <Fingerprint className="w-4 h-4" /> GOLDEN_ENTITY
-          </div>
-          <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2.5 py-1 rounded-sm text-[8px] uppercase tracking-widest shadow-[0_0_10px_rgba(52,211,153,0.2)]">Resolved</span>
-        </div>
-        <div className="space-y-4 text-[12px] text-slate-300">
-          <div className="flex justify-between items-center"><span className="text-slate-600">Name</span><span className="font-medium text-white">Johnathan Doe</span></div>
-          <div className="flex justify-between items-center"><span className="text-slate-600">Email</span><span className="text-emerald-300">john.doe@gmail.com</span></div>
-          <div className="flex justify-between items-center"><span className="text-slate-600">Phone</span><span className="text-emerald-300">+1-555-0192</span></div>
-          <div className="flex justify-between items-center"><span className="text-slate-600">Company</span><span className="text-white">Acme Corp</span></div>
-        </div>
+        ))}
       </div>
     </div>
   );
 }
 
+function formatBytes(bytes) {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function CsvUploadPanel({ id, label, sideLabel, file, meta, onFileSelected, onClear }) {
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const f = e.dataTransfer?.files?.[0];
+        if (f) onFileSelected(f);
+      }}
+      className={`rounded-lg border bg-[#111113] p-5 transition-colors ${
+        dragging ? 'border-emerald-500/60 bg-zinc-900' : 'border-zinc-800'
+      }`}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{sideLabel}</div>
+          <h3 className="text-sm font-semibold text-zinc-100">{label}</h3>
+        </div>
+        {file && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+            title="Clear file"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
+      <input
+        type="file"
+        id={id}
+        accept=".csv"
+        className="hidden"
+        onChange={(e) => e.target.files?.[0] && onFileSelected(e.target.files[0])}
+      />
+
+      <label
+        htmlFor={id}
+        className={`flex cursor-pointer items-center justify-between rounded-md border border-dashed px-4 py-5 transition-colors ${
+          file
+            ? 'border-emerald-500/40 bg-emerald-500/[0.04]'
+            : 'border-zinc-700 bg-[#09090B] hover:border-zinc-500'
+        }`}
+      >
+        {file ? (
+          <div className="flex items-center gap-3 min-w-0">
+            <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-400" />
+            <div className="min-w-0">
+              <div className="truncate font-mono text-xs font-medium text-zinc-100">{file.name}</div>
+              <div className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                {formatBytes(file.size)}
+                {meta?.cols ? ` · ${meta.cols} columns` : ''}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Upload className="h-4 w-4 text-zinc-400" />
+            <div>
+              <div className="text-xs font-medium text-zinc-200">Drop CSV file or click to browse</div>
+              <div className="font-mono text-[11px] text-zinc-500">UTF-8 / Latin-1 · auto delimiter</div>
+            </div>
+          </div>
+        )}
+        <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-[11px] text-zinc-300">
+          {file ? 'Replace' : 'Select'}
+        </span>
+      </label>
+    </div>
+  );
+}
+
 function App() {
-  const [viewState, setViewState] = useState({ name: 'landing', params: {} }); // 'landing', 'workspace', 'mapping', 'progress', 'results'
+  const [viewState, setViewState] = useState({ name: 'landing', params: {} });
   const [fileA, setFileA] = useState(null);
   const [fileB, setFileB] = useState(null);
+  const [metaA, setMetaA] = useState(null);
+  const [metaB, setMetaB] = useState(null);
   const [datasetA, setDatasetA] = useState(null);
   const [datasetB, setDatasetB] = useState(null);
+  const [lastJobId, setLastJobId] = useState(null);
+  const [jobCompleted, setJobCompleted] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [loadingPreset, setLoadingPreset] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
 
-  const setView = (name, params = {}) => setViewState({ name, params });
-  const view = viewState.name;
+  const setView = (name, params = {}) => {
+    if (params.jobId) {
+      setLastJobId(params.jobId);
+      setJobCompleted(name === 'results');
+    } else if (name === 'results') {
+      setJobCompleted(true);
+    }
+    setViewState({ name, params });
+  };
+
+  const resetWorkspace = () => {
+    setFileA(null);
+    setFileB(null);
+    setMetaA(null);
+    setMetaB(null);
+    setDatasetA(null);
+    setDatasetB(null);
+    setLastJobId(null);
+    setJobCompleted(false);
+    setUploadError(null);
+    setView('workspace');
+  };
+
+  const sniffHeaders = (file, setter) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = String(ev.target?.result || '');
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const cols = firstLine ? firstLine.split(/[,;\t|]/).length : 0;
+      setter({ cols });
+    };
+    reader.readAsText(file.slice(0, 4096));
+  };
 
   const handleUpload = async () => {
     if (!fileA || !fileB) return;
     setUploading(true);
-    
+    setUploadError(null);
     try {
       const uploadFile = async (file) => {
         const formData = new FormData();
         formData.append('file', file);
-        const res = await fetch('/api/datasets', {
-          method: 'POST',
-          body: formData,
-        });
+        const res = await fetch('/api/datasets', { method: 'POST', body: formData });
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({}));
           throw new Error(errorData.detail || `Failed to upload ${file.name}`);
         }
         return await res.json();
       };
-      
-      // Upload both files in parallel
-      const [resA, resB] = await Promise.all([
-        uploadFile(fileA),
-        uploadFile(fileB)
-      ]);
-      
+
+      const [resA, resB] = await Promise.all([uploadFile(fileA), uploadFile(fileB)]);
       setDatasetA(resA);
       setDatasetB(resB);
+      setLastJobId(null);
+      setJobCompleted(false);
       setView('mapping');
     } catch (err) {
       console.error(err);
-      alert('Upload failed: ' + err.message);
+      setUploadError(err.message);
     } finally {
       setUploading(false);
     }
   };
 
+  const handleLoadDemo = async (presetId) => {
+    setLoadingPreset(presetId);
+    setUploadError(null);
+    try {
+      const res = await fetch(`/api/datasets/demo/${presetId}`, { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to load demo dataset');
+      }
+      const data = await res.json();
+      setDatasetA(data.dataset_a);
+      setDatasetB(data.dataset_b);
+      setLastJobId(null);
+      setJobCompleted(false);
+      setView('mapping');
+    } catch (err) {
+      console.error(err);
+      setUploadError(err.message);
+    } finally {
+      setLoadingPreset(null);
+    }
+  };
+
+  const view = viewState.name;
+
   if (view === 'landing') {
     return (
-      <div className="w-full min-h-screen bg-[#020202] text-white overflow-hidden relative">
-        <div className="fixed inset-0 z-0 pointer-events-none mix-blend-screen opacity-70">
-          <PixelSnow 
-            color="#34d399"
-            flakeSize={0.01}
-            minFlakeSize={1.25}
-            pixelResolution={200}
-            speed={1.25}
-            density={0.3}
-            direction={125}
-            brightness={1}
-          />
-        </div>
-        
-        {/* Vignette overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#020202_90%)] z-0 pointer-events-none opacity-90"></div>
+      <div className="min-h-screen bg-[#09090B] text-zinc-100">
+        <header className="sticky top-0 z-40 h-12 border-b border-zinc-800 bg-[#09090B]/95 backdrop-blur-sm">
+          <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded border border-zinc-700 bg-zinc-900">
+                <GitMerge className="h-3.5 w-3.5 text-emerald-400" />
+              </span>
+              <span className="text-sm font-semibold tracking-tight">MatchIQ</span>
+            </div>
 
-        <div className="relative z-10 flex flex-col items-center justify-center min-h-screen w-full px-6 pt-16 animate-fade-in-up pointer-events-auto">
-          
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.08] text-slate-400 text-[10px] uppercase tracking-widest font-mono mb-8 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            System Ready
-          </div>
-          
-          <div className="w-full max-w-5xl h-32 md:h-48 mb-6 mx-auto pointer-events-auto">
-            <ParticleText
-              text="MatchIQ"
-              particleSize={2}
-              density={4}
-              color="#ffffff"
-              highlightColor="#34d399"
-              scatter={180}
-              gatherDuration={1600}
-              stagger={420}
-              pointerRepel={40}
-              repelRadius={120}
-              idleDrift={0.7}
-              trigger="hover"
-              fontSize="clamp(3rem, 15vw, 9rem)"
-              fontWeight={800}
-              fontFamily="ui-serif, Georgia, Cambria, Times New Roman, Times, serif"
-              glow
-            />
-          </div>
-          
-          <p className="text-slate-400 font-light text-lg mb-4 max-w-xl text-center">
-            MatchIQ fuses millions of messy records into single, perfect golden entities using advanced machine learning.
-          </p>
+            <nav className="hidden items-center gap-6 text-xs text-zinc-400 sm:flex">
+              <a href="#benchmarks" className="hover:text-zinc-100">Benchmarks</a>
+              <a href="#pipeline" className="hover:text-zinc-100">Pipeline</a>
+            </nav>
 
-          <div className="pointer-events-auto">
-            <HolographicResolutionHUD />
+            <button
+              type="button"
+              onClick={() => setView('workspace')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200"
+            >
+              Open Workbench <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
+        </header>
 
-          <button 
-            onClick={() => setView('workspace')}
-            className="pointer-events-auto group relative flex items-center gap-3 px-8 py-4 bg-white text-black rounded-full font-medium text-sm transition-all duration-500 hover:scale-[1.02] overflow-hidden"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-emerald-200 to-sky-200 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <span className="relative z-10">Deploy Workspace</span>
-            <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
+        <main>
+          {/* Split Hero */}
+          <section className="bg-hairline-grid border-b border-zinc-800">
+            <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-20">
+              <div className="lg:col-span-6">
+                <div className="mb-4 inline-flex items-center gap-2 rounded border border-zinc-800 bg-zinc-900/90 px-2.5 py-1 font-mono text-[11px] text-zinc-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Record Linkage · LightGBM + Isotonic Calibration
+                </div>
+                <h1 className="text-3xl font-semibold tracking-[-0.03em] text-zinc-50 sm:text-5xl sm:leading-[1.08]">
+                  Link messy datasets with calibrated confidence.
+                </h1>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+                  Schema-agnostic entity resolution running entirely locally. Normalizes Indian and international formats, blocks candidate pairs, scores 28 similarity features, and routes borderline matches to a human review queue.
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setView('workspace')}
+                    className="inline-flex items-center gap-2 rounded-md bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+                  >
+                    Open Workbench <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView('workspace');
+                      handleLoadDemo('quick_demo');
+                    }}
+                    className="inline-flex items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800"
+                  >
+                    <Play className="h-3.5 w-3.5 text-emerald-400" /> Run Quick Demo
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6">
+                <TraceInspector />
+              </div>
+            </div>
+          </section>
+
+          {/* Metrics Strip */}
+          <section id="benchmarks" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <div className="grid grid-cols-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-[#111113] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+              <div className="p-5">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Blocking Reduction</div>
+                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">98.85%</div>
+                <div className="mt-1 text-xs text-zinc-500">Febrl4 25M grid · 100% completeness</div>
+              </div>
+              <div className="p-5">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">5-Fold CV F1</div>
+                <div className="mt-1.5 font-mono text-2xl font-semibold text-emerald-400 tabular-nums">0.9960</div>
+                <div className="mt-1 text-xs text-zinc-500">LightGBM on Synthetic-India (E1)</div>
+              </div>
+              <div className="p-5">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Hard-Mode F1</div>
+                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">0.9823</div>
+                <div className="mt-1 text-xs text-zinc-500">Phone/email dropped · 20% field dropout</div>
+              </div>
+              <div className="p-5">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Brier Score</div>
+                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">0.00021</div>
+                <div className="mt-1 text-xs text-zinc-500">Isotonic calibration · T=0.29 / 0.80</div>
+              </div>
+            </div>
+
+            {/* Benchmarks Table */}
+            <div className="mt-8 overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
+              <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                  Measured Baseline vs. ML Comparison (E1 · 5-Fold Entity Split)
+                </h2>
+                <span className="font-mono text-[11px] text-zinc-500">experiments/results/e01_*.csv</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-800 bg-zinc-900/50 font-mono text-[11px] text-zinc-400">
+                      <th className="px-4 py-2.5 font-medium">Model</th>
+                      <th className="px-4 py-2.5 font-medium">Synthetic-India F1</th>
+                      <th className="px-4 py-2.5 font-medium">Hard-Mode F1</th>
+                      <th className="px-4 py-2.5 font-medium">Febrl4 F1</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Inference</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/70 font-mono tabular-nums">
+                    {BENCHMARK_ROWS.map((r) => (
+                      <tr key={r.model} className={r.active ? 'bg-emerald-500/[0.06]' : 'hover:bg-zinc-900/40'}>
+                        <td className={`px-4 py-2.5 font-sans text-xs font-medium ${r.active ? 'text-emerald-300' : 'text-zinc-200'}`}>
+                          {r.model}
+                        </td>
+                        <td className="px-4 py-2.5 text-zinc-300">{r.india}</td>
+                        <td className="px-4 py-2.5 text-zinc-300">{r.hard}</td>
+                        <td className="px-4 py-2.5 text-zinc-300">{r.febrl}</td>
+                        <td className="px-4 py-2.5 text-right text-zinc-400">{r.latency}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* Pipeline Stages */}
+          <section id="pipeline" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+            <div className="grid grid-cols-1 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-[#111113] md:grid-cols-4 md:divide-x md:divide-y-0">
+              {[
+                ['01 / Normalize', 'City alias tables, +91 phone parsing, address abbreviations, honorific removal, and ISO dates.'],
+                ['02 / Block', 'Union of exact contact keys, Metaphone name-keys, and capped token blocking (max size 1,000).'],
+                ['03 / Score', '28 schema-agnostic similarity features with native NaN + missingness flags via LightGBM.'],
+                ['04 / Resolve', 'Greedy 1-to-1 conflict resolution, human triage queue, and side-by-side CSV export.'],
+              ].map(([title, desc]) => (
+                <div key={title} className="p-5">
+                  <div className="font-mono text-xs font-semibold text-zinc-200">{title}</div>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">{desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </main>
       </div>
     );
   }
 
   if (view === 'workspace') {
     return (
-      <div className="min-h-screen bg-[#020202] text-slate-300 selection:bg-white/20 relative animate-fade-in-up">
-      <div className="fixed inset-0 z-0 mix-blend-screen opacity-20 pointer-events-none">
-        <PixelSnow 
-          color="#34d399"
-          flakeSize={0.01}
-          minFlakeSize={1.25}
-          pixelResolution={200}
-          speed={1.25}
-          density={0.3}
-          direction={125}
-          brightness={1}
+      <div className="min-h-screen bg-[#09090B] text-zinc-100">
+        <TopBar
+          currentView="workspace"
+          canMap={Boolean(datasetA && datasetB)}
+          hasJob={Boolean(lastJobId)}
+          jobCompleted={jobCompleted}
+          jobId={lastJobId}
+          onNavigate={(target) => setView(target, target === 'results' ? { jobId: lastJobId } : {})}
+          onReset={resetWorkspace}
         />
+
+        <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+          <div className="mb-6 flex flex-col justify-between gap-2 border-b border-zinc-800 pb-5 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Dataset Ingestion</h1>
+              <p className="mt-1 text-xs text-zinc-400">
+                Mount two CSV files to profile schemas and detect delimiters, or load a benchmark preset.
+              </p>
+            </div>
+            <span className="font-mono text-[11px] text-zinc-500">CSV · UTF-8 / Latin-1</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <CsvUploadPanel
+              id="file-a"
+              sideLabel="Primary Source (A)"
+              label="Authoritative / Master CSV"
+              file={fileA}
+              meta={metaA}
+              onFileSelected={(f) => {
+                setFileA(f);
+                sniffHeaders(f, setMetaA);
+              }}
+              onClear={() => {
+                setFileA(null);
+                setMetaA(null);
+              }}
+            />
+            <CsvUploadPanel
+              id="file-b"
+              sideLabel="Candidate Source (B)"
+              label="Secondary / Noisy CSV"
+              file={fileB}
+              meta={metaB}
+              onFileSelected={(f) => {
+                setFileB(f);
+                sniffHeaders(f, setMetaB);
+              }}
+              onClear={() => {
+                setFileB(null);
+                setMetaB(null);
+              }}
+            />
+          </div>
+
+          {uploadError && (
+            <div className="mt-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 font-mono text-xs text-rose-300">
+              {uploadError}
+            </div>
+          )}
+
+          <div className="mt-5 flex items-center justify-between">
+            <span className="font-mono text-xs text-zinc-500">
+              {fileA && fileB ? 'Ready to upload and profile.' : 'Select both CSV files to continue.'}
+            </span>
+            <button
+              type="button"
+              disabled={!fileA || !fileB || uploading}
+              onClick={handleUpload}
+              className="inline-flex items-center gap-2 rounded-md bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {uploading ? 'Uploading & Profiling...' : <>Continue to Schema Mapping <ArrowRight className="h-3.5 w-3.5" /></>}
+            </button>
+          </div>
+
+          {/* Benchmark Presets Table */}
+          <div className="mt-10 overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
+            <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                <Database className="h-3.5 w-3.5 text-zinc-400" />
+                Built-in Benchmark Presets
+              </div>
+              <span className="font-mono text-[11px] text-zinc-500">data/test_datasets/</span>
+            </div>
+            <table className="w-full text-left text-xs">
+              <tbody className="divide-y divide-zinc-800/80">
+                {DEMO_PRESETS.map((preset) => {
+                  const busy = loadingPreset === preset.id;
+                  return (
+                    <tr key={preset.id} className="hover:bg-zinc-900/40">
+                      <td className="px-4 py-3 font-mono text-xs font-medium text-zinc-200">{preset.name}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-400 tabular-nums">{preset.rows}</td>
+                      <td className="hidden px-4 py-3 text-xs text-zinc-400 sm:table-cell">{preset.desc}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={Boolean(loadingPreset)}
+                          onClick={() => handleLoadDemo(preset.id)}
+                          className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-3 py-1 font-mono text-[11px] text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-40"
+                        >
+                          {busy ? 'Loading...' : <><Check className="h-3 w-3 text-emerald-400" /> Load</>}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </main>
       </div>
-      <div className="fixed inset-0 bg-black/70 z-0 pointer-events-none backdrop-blur-sm"></div>
-
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#020202]/50 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded bg-white flex items-center justify-center shadow-[0_0_15px_rgba(255,255,255,0.3)]">
-              <Layers className="w-3.5 h-3.5 text-black" strokeWidth={2.5} />
-            </div>
-            <span className="text-xs font-mono tracking-widest uppercase text-white">MatchIQ</span>
-          </div>
-          <nav className="flex items-center gap-8 text-[11px] uppercase tracking-widest font-mono text-slate-500">
-            <button className="text-white">Workspace</button>
-            <button className="hover:text-white transition-colors">Mapping</button>
-            <button className="hover:text-white transition-colors">Results</button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-8 py-24 relative z-10">
-        <div className="mb-20">
-          <h1 className="text-4xl md:text-6xl font-serif text-white font-light mb-4 tracking-tight">
-            Initialize <i className="text-white/50">Pipeline</i>
-          </h1>
-          <p className="text-slate-400 font-light text-lg">
-            Mount your source datasets to the processing engine.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-          <div className="group relative rounded-2xl bg-white/[0.02] border border-white/[0.05] p-10 hover:bg-white/[0.04] transition-all duration-500 overflow-hidden flex flex-col justify-between min-h-[360px] backdrop-blur-md">
-            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity duration-700">
-              <Database className="w-48 h-48 text-white stroke-[0.2]" />
-            </div>
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-sm bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest text-white mb-8">
-                <Library className="w-3 h-3" /> Master
-              </div>
-              <h3 className="text-3xl font-serif text-white mb-4">Primary Source</h3>
-              <p className="text-sm font-light text-slate-400 max-w-sm leading-relaxed">
-                The core authoritative database containing verified entities. This schema acts as the ground truth.
-              </p>
-            </div>
-            <div className="relative z-10 mt-12">
-              <input type="file" className="hidden" id="file-a" onChange={(e) => setFileA(e.target.files[0])} accept=".csv" />
-              <label htmlFor="file-a" className={`inline-flex items-center justify-center w-full gap-3 px-6 py-4 rounded-lg text-sm cursor-pointer transition-all border ${
-                fileA ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-black/50 border-white/10 text-slate-300 hover:bg-white/5 hover:border-white/20'
-              }`}>
-                {fileA ? <><CheckCircle2 className="w-5 h-5" /> {fileA.name}</> : <><Upload className="w-4 h-4" /> Mount CSV</>}
-              </label>
-            </div>
-          </div>
-          
-          <div className="group relative rounded-2xl bg-white/[0.02] border border-white/[0.05] p-10 hover:bg-white/[0.04] transition-all duration-500 overflow-hidden flex flex-col justify-between min-h-[360px] backdrop-blur-md">
-            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity duration-700">
-              <Database className="w-48 h-48 text-white stroke-[0.2]" />
-            </div>
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-sm bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest text-white mb-8">
-                <Settings2 className="w-3 h-3" /> External
-              </div>
-              <h3 className="text-3xl font-serif text-white mb-4">Candidate Source</h3>
-              <p className="text-sm font-light text-slate-400 max-w-sm leading-relaxed">
-                The messy, secondary dataset to be deduplicated, linked, and merged into the primary source.
-              </p>
-            </div>
-            <div className="relative z-10 mt-12">
-              <input type="file" className="hidden" id="file-b" onChange={(e) => setFileB(e.target.files[0])} accept=".csv" />
-              <label htmlFor="file-b" className={`inline-flex items-center justify-center w-full gap-3 px-6 py-4 rounded-lg text-sm cursor-pointer transition-all border ${
-                fileB ? 'bg-sky-500/10 border-sky-500/30 text-sky-400' : 'bg-black/50 border-white/10 text-slate-300 hover:bg-white/5 hover:border-white/20'
-              }`}>
-                {fileB ? <><CheckCircle2 className="w-5 h-5" /> {fileB.name}</> : <><Upload className="w-4 h-4" /> Mount CSV</>}
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end mt-4">
-          <button 
-            onClick={handleUpload}
-            disabled={!fileA || !fileB || uploading}
-            className={`px-10 py-4 rounded-lg text-sm font-medium tracking-wider uppercase flex items-center gap-4 transition-all duration-500 ${
-              (!fileA || !fileB) 
-                ? 'bg-white/5 text-slate-600 cursor-not-allowed border border-white/5' 
-                : 'bg-white text-black hover:scale-[1.02] shadow-[0_0_40px_rgba(255,255,255,0.15)]'
-            }`}
-          >
-            {uploading ? (
-              <span className="flex items-center gap-3">
-                <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                Processing Stream...
-              </span>
-            ) : (
-              <>Execute Engine <ArrowRight className="w-4 h-4" /></>
-            )}
-          </button>
-        </div>
-      </main>
-    </div>
     );
   }
 
   if (view === 'mapping') {
     return (
-      <MappingView 
-        datasetA={datasetA} 
-        datasetB={datasetB} 
-        setView={setView} 
+      <MappingView
+        datasetA={datasetA}
+        datasetB={datasetB}
+        lastJobId={lastJobId}
+        jobCompleted={jobCompleted}
+        setView={setView}
+        onReset={resetWorkspace}
       />
     );
   }
 
   if (view === 'progress') {
     return (
-      <ProgressView 
+      <ProgressView
         jobId={viewState.params.jobId}
+        canMap={Boolean(datasetA && datasetB)}
         setView={setView}
+        onReset={resetWorkspace}
       />
     );
   }
 
   if (view === 'results') {
     return (
-      <ResultsView 
+      <ResultsView
         jobId={viewState.params.jobId}
+        hasDatasets={Boolean(datasetA && datasetB)}
         setView={setView}
+        onReset={resetWorkspace}
       />
     );
   }
 
-  return null; // fallback
+  return null;
 }
 
 export default App;

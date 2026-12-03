@@ -10,8 +10,7 @@ Rules:
 from __future__ import annotations
 
 import collections
-import time
-from typing import Sequence
+from collections.abc import Sequence
 
 import jellyfish
 import pandas as pd
@@ -149,19 +148,20 @@ def block_tfidf_knn(df_a: pd.DataFrame, df_b: pd.DataFrame, cols: Sequence[str],
     # metric='cosine' uses sparse arrays natively in scikit-learn
     nbrs = NearestNeighbors(n_neighbors=min(k, len(text_b)), metric="cosine", n_jobs=1)
     nbrs.fit(vec_b)
-    
-    # distances are cosine distance, i.e., 1 - cosine similarity
-    distances, indices = nbrs.kneighbors(vec_a)
-    
+
     pairs = set()
     a_ids = text_a.index.to_list()
     b_ids = text_b.index.to_list()
-    
-    for i, a_id in enumerate(a_ids):
-        # We can apply a strict distance threshold if we want, or just take top k.
-        # kNN takes top k directly. We'll stick to top k to guarantee bounded pairs per A-record.
-        for j_idx in indices[i]:
-            pairs.add((a_id, b_ids[j_idx]))
+
+    # Query in chunks to keep peak memory bounded on low-RAM deployments
+    chunk_size = 500
+    for start in range(0, len(a_ids), chunk_size):
+        end = min(start + chunk_size, len(a_ids))
+        _, indices = nbrs.kneighbors(vec_a[start:end])
+        for offset, j_indices in enumerate(indices):
+            a_id = a_ids[start + offset]
+            for j_idx in j_indices:
+                pairs.add((a_id, b_ids[j_idx]))
 
     return pairs
 

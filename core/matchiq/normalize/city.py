@@ -1,5 +1,7 @@
-import yaml
 from pathlib import Path
+
+import yaml
+
 from .utils import clean_string
 
 CITY_ALIASES_PATH = Path(__file__).parent / "resources" / "city_aliases.yaml"

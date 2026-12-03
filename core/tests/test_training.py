@@ -2,12 +2,13 @@
 Tests for T4.2: Training set builder (entity split and field dropout).
 """
 import pandas as pd
-import numpy as np
-import pytest
 
 from matchiq.features.training import (
-    get_connected_components, make_entity_splits, apply_field_dropout
+    apply_field_dropout,
+    get_connected_components,
+    make_entity_splits,
 )
+
 
 def test_get_connected_components():
     pairs = {

@@ -1,8 +1,8 @@
-import pytest
 import pandas as pd
-from matchiq.mapping import apply_mapping
-from matchiq.evaluation import evaluate
+import pytest
 
+from matchiq.evaluation import evaluate
+from matchiq.mapping import apply_mapping
 
 # ──────────────────────── T1.4: Column Mapping ────────────────────────
 

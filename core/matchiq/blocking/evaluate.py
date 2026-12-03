@@ -5,8 +5,9 @@ Computes pairs completeness, reduction ratio, and runtimes.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
+
 import pandas as pd
-from typing import Callable, Sequence
 
 from matchiq.blocking.rules import combine_blocks
 
@@ -36,16 +37,19 @@ def evaluate_blocking(
         start_t = time.time()
         pairs = blocker_func(df_a, df_b)
         elapsed = time.time() - start_t
-        
+
+        before_true = len(all_candidate_pairs & true_pairs)
         all_candidate_pairs = combine_blocks(all_candidate_pairs, pairs)
-        
+        after_true = len(all_candidate_pairs & true_pairs)
+
         found_true = len(pairs & true_pairs)
         n_candidates = len(pairs)
-        
+
         results[f"blocker_{name}"] = {
             "time_s": round(elapsed, 3),
             "candidates": n_candidates,
             "completeness": found_true / total_true if total_true > 0 else 0,
+            "marginal_completeness": (after_true - before_true) / total_true if total_true > 0 else 0,
             "reduction_ratio": 1.0 - (n_candidates / total_possible) if total_possible > 0 else 0,
         }
         total_time += elapsed

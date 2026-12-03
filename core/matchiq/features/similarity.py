@@ -6,10 +6,11 @@ Results are typically in the range [0.0, 1.0].
 from __future__ import annotations
 
 import re
+
+import jellyfish
 import numpy as np
 import pandas as pd
-import jellyfish
-from rapidfuzz import fuzz, distance
+from rapidfuzz import distance, fuzz
 
 
 def _is_missing(val) -> bool:
@@ -157,5 +158,34 @@ def pincode_first_3_equal(s1: str | None, s2: str | None) -> float:
         return np.nan
     v1, v2 = str(s1).strip(), str(s2).strip()
     if len(v1) >= 3 and len(v2) >= 3 and v1[:3] == v2[:3]:
+        return 1.0
+    return 0.0
+
+
+# --- DOB Specific ---
+
+def dob_year_equal(s1: str | None, s2: str | None) -> float:
+    if _is_missing(s1) or _is_missing(s2):
+        return np.nan
+    v1, v2 = str(s1).strip(), str(s2).strip()
+    if len(v1) >= 4 and len(v2) >= 4 and v1[:4] == v2[:4]:
+        return 1.0
+    return 0.0
+
+
+def dob_dm_swapped(s1: str | None, s2: str | None) -> float:
+    """Return 1.0 if two ISO YYYY-MM-DD dates differ only by swapped month/day."""
+    if _is_missing(s1) or _is_missing(s2):
+        return np.nan
+    p1 = str(s1).strip().split("-")
+    p2 = str(s2).strip().split("-")
+    if (
+        len(p1) == 3
+        and len(p2) == 3
+        and p1[0] == p2[0]
+        and p1[1] == p2[2]
+        and p1[2] == p2[1]
+        and p1[1] != p1[2]
+    ):
         return 1.0
     return 0.0

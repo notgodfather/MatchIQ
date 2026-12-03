@@ -164,9 +164,9 @@ def phone_typo(phone: str, rng: np.random.Generator) -> str:
 
 # ── Field dropout ──────────────────────────────────────────────────────────
 
-def missing(s: str, rng: np.random.Generator) -> None:  # noqa: ARG001
+def missing(s: str, rng: np.random.Generator) -> None:
     """Always returns None — used for field dropout."""
-    return None
+    return
 
 
 # ── Convenience: apply one operator chosen at random ──────────────────────
