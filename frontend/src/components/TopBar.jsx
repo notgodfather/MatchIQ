@@ -25,21 +25,21 @@ export default function TopBar({
   };
 
   return (
-    <header className="sticky top-0 z-40 h-12 border-b border-zinc-800 bg-[#09090B]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 h-14 border-b border-line bg-paper/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => onNavigate('landing')}
-            className="flex items-center gap-2 text-left text-zinc-100 transition-colors hover:text-white"
+            className="flex items-center gap-2 text-left text-[var(--ink)] transition-colors hover:text-[var(--text-primary)]"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded border border-zinc-700 bg-zinc-900">
-              <GitMerge className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--line)] bg-[var(--paper-muted)]">
+              <GitMerge className="h-4 w-4 text-[var(--signal)]" />
             </span>
-            <span className="text-sm font-semibold tracking-tight">MatchIQ</span>
+            <span className="text-sm font-semibold tracking-tight font-display">MatchIQ</span>
           </button>
 
-          <span className="hidden text-zinc-700 sm:inline">/</span>
+          <span className="hidden text-muted sm:inline">/</span>
 
           <nav aria-label="Pipeline Steps" className="hidden items-center gap-1 sm:flex">
             {STEPS.map((step) => {
@@ -51,15 +51,14 @@ export default function TopBar({
                   type="button"
                   disabled={!enabled}
                   onClick={() => enabled && onNavigate(step.id)}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-zinc-800 text-zinc-100'
+                      ? 'bg-signal-soft text-signal border border-signal/30'
                       : enabled
-                      ? 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
-                      : 'cursor-not-allowed text-zinc-600'
+                      ? 'text-secondary hover:bg-paper-muted hover:text-primary'
+                      : 'cursor-not-allowed text-muted'
                   }`}
                 >
-                  <span className="font-mono text-[10px] text-zinc-500">{step.num}.</span>
                   {step.label}
                 </button>
               );
@@ -69,20 +68,20 @@ export default function TopBar({
 
         <div className="flex items-center gap-3">
           {jobId && (
-            <span className="hidden rounded border border-zinc-800 bg-zinc-900/80 px-2 py-0.5 font-mono text-[11px] text-zinc-400 md:inline">
+            <span className="hidden rounded-md border border-[var(--line)] bg-[var(--paper-muted)] px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] md:inline">
               job:{jobId.slice(0, 8)}
             </span>
           )}
-          <span className="hidden rounded border border-zinc-800 bg-zinc-900/60 px-2 py-0.5 font-mono text-[11px] text-zinc-400 lg:inline">
+          <span className="hidden rounded-md border border-[var(--line)] bg-[var(--paper-muted)] px-2.5 py-1 text-xs font-mono text-[var(--text-muted)] lg:inline">
             lgbm_v2 · 0.29 / 0.80
           </span>
           {onReset && (
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
+              className="btn btn-secondary btn-sm"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
               New Run
             </button>
           )}

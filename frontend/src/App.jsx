@@ -101,9 +101,9 @@ function TraceInspector() {
   const isMatch = item.decision === 'MATCH';
 
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
+    <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-md)]">
       {/* Window Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900/50 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--paper-muted)] px-3 py-2">
         <div className="flex items-center gap-1">
           {TRACE_CASES.map((tc, i) => (
             <button
@@ -112,8 +112,8 @@ function TraceInspector() {
               onClick={() => setIdx(i)}
               className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 i === idx
-                  ? 'bg-zinc-800 text-zinc-100'
-                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                  ? 'bg-[var(--ink)] text-[var(--paper)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--paper)] hover:text-[var(--text-primary)]'
               }`}
             >
               {tc.label}
@@ -121,37 +121,37 @@ function TraceInspector() {
           ))}
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
             isMatch
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-              : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
+              ? 'border-[var(--signal)]/40 bg-[var(--signal-soft)] text-[var(--signal-ink)]'
+              : 'border-[var(--noise)]/30 bg-[var(--noise-soft)] text-[var(--noise)]'
           }`}
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${isMatch ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${isMatch ? 'bg-[var(--signal)]' : 'bg-[var(--noise)]'}`} />
           {item.decision} · {item.prob}
         </span>
       </div>
 
       {/* Record Diff */}
-      <div className="grid grid-cols-2 divide-x divide-zinc-800 border-b border-zinc-800 text-xs">
+      <div className="grid grid-cols-2 divide-x divide-[var(--line)] border-b border-[var(--line)] text-xs">
         <div className="p-3.5">
-          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Record A</div>
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Record A</div>
           <dl className="space-y-1.5 font-mono text-[11px]">
             {Object.entries(item.a).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-2">
-                <dt className="text-zinc-500">{k}</dt>
-                <dd className="truncate text-zinc-200">{v}</dd>
+                <dt className="text-[var(--text-muted)]">{k}</dt>
+                <dd className="truncate font-medium text-[var(--text-primary)]">{v}</dd>
               </div>
             ))}
           </dl>
         </div>
         <div className="p-3.5">
-          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Record B</div>
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Record B</div>
           <dl className="space-y-1.5 font-mono text-[11px]">
             {Object.entries(item.b).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-2">
-                <dt className="text-zinc-500">{k}</dt>
-                <dd className={`truncate ${v === '—' ? 'text-zinc-600' : 'text-zinc-200'}`}>{v}</dd>
+                <dt className="text-[var(--text-muted)]">{k}</dt>
+                <dd className={`${v === '—' ? 'text-[var(--text-muted)]' : 'font-medium text-[var(--text-primary)]'} truncate`}>{v}</dd>
               </div>
             ))}
           </dl>
@@ -159,21 +159,21 @@ function TraceInspector() {
       </div>
 
       {/* Normalized Key Trace */}
-      <div className="border-b border-zinc-800 bg-[#0c0c0e] px-3.5 py-2.5 font-mono text-[11px]">
-        <div className="truncate text-zinc-500">
-          norm(A): <span className="text-zinc-300">{item.normA}</span>
+      <div className="border-b border-[var(--line)] bg-[var(--paper-muted)] px-3.5 py-2.5 font-mono text-[11px]">
+        <div className="truncate text-[var(--text-muted)]">
+          norm(A): <span className="text-[var(--text-primary)]">{item.normA}</span>
         </div>
-        <div className="mt-0.5 truncate text-zinc-500">
-          norm(B): <span className="text-zinc-300">{item.normB}</span>
+        <div className="mt-0.5 truncate text-[var(--text-muted)]">
+          norm(B): <span className="text-[var(--text-primary)]">{item.normB}</span>
         </div>
       </div>
 
       {/* Feature Vector Slice */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 p-3.5 font-mono text-[11px] tabular-nums">
         {item.features.map(([k, v]) => (
-          <div key={k} className="flex items-center justify-between border-b border-zinc-800/60 pb-1">
-            <span className="text-zinc-400">{k}</span>
-            <span className="text-zinc-100">{v}</span>
+          <div key={k} className="flex items-center justify-between border-b border-[var(--line)]/70 pb-1">
+            <span className="text-[var(--text-secondary)]">{k}</span>
+            <span className="font-semibold text-[var(--text-primary)]">{v}</span>
           </div>
         ))}
       </div>
@@ -204,20 +204,20 @@ function CsvUploadPanel({ id, label, sideLabel, file, meta, onFileSelected, onCl
         const f = e.dataTransfer?.files?.[0];
         if (f) onFileSelected(f);
       }}
-      className={`rounded-lg border bg-[#111113] p-5 transition-colors ${
-        dragging ? 'border-emerald-500/60 bg-zinc-900' : 'border-zinc-800'
+      className={`rounded-lg border bg-[var(--paper)] p-5 shadow-[var(--shadow-sm)] transition-colors ${
+        dragging ? 'border-[var(--signal)]' : 'border-[var(--line)]'
       }`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{sideLabel}</div>
-          <h3 className="text-sm font-semibold text-zinc-100">{label}</h3>
+          <div className="font-sans text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">{sideLabel}</div>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">{label}</h3>
         </div>
         {file && (
           <button
             type="button"
             onClick={onClear}
-            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--paper-muted)] hover:text-[var(--text-primary)]"
             title="Clear file"
           >
             <X className="h-3.5 w-3.5" />
@@ -235,18 +235,18 @@ function CsvUploadPanel({ id, label, sideLabel, file, meta, onFileSelected, onCl
 
       <label
         htmlFor={id}
-        className={`flex cursor-pointer items-center justify-between rounded-md border border-dashed px-4 py-5 transition-colors ${
+        className={`flex cursor-pointer items-center justify-between rounded-md border border-dashed border-[var(--line)] px-4 py-5 transition-colors ${
           file
-            ? 'border-emerald-500/40 bg-emerald-500/[0.04]'
-            : 'border-zinc-700 bg-[#09090B] hover:border-zinc-500'
+            ? 'border-[var(--signal)] bg-[var(--signal-soft)]'
+            : 'border-[var(--line)] bg-[var(--paper-muted)] hover:border-[var(--text-muted)]'
         }`}
       >
         {file ? (
           <div className="flex items-center gap-3 min-w-0">
-            <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-400" />
+            <FileSpreadsheet className="h-5 w-5 shrink-0 text-[var(--signal)]" />
             <div className="min-w-0">
-              <div className="truncate font-mono text-xs font-medium text-zinc-100">{file.name}</div>
-              <div className="font-mono text-[11px] text-zinc-400 tabular-nums">
+              <div className="truncate font-sans text-xs font-medium text-[var(--text-primary)]">{file.name}</div>
+              <div className="font-sans text-[11px] text-[var(--text-muted)] tabular-nums">
                 {formatBytes(file.size)}
                 {meta?.cols ? ` · ${meta.cols} columns` : ''}
               </div>
@@ -254,14 +254,14 @@ function CsvUploadPanel({ id, label, sideLabel, file, meta, onFileSelected, onCl
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <Upload className="h-4 w-4 text-zinc-400" />
+            <Upload className="h-4 w-4 text-[var(--text-muted)]" />
             <div>
-              <div className="text-xs font-medium text-zinc-200">Drop CSV file or click to browse</div>
-              <div className="font-mono text-[11px] text-zinc-500">UTF-8 / Latin-1 · auto delimiter</div>
+              <div className="text-xs font-medium text-[var(--text-secondary)]">Drop CSV file or click to browse</div>
+              <div className="font-sans text-[11px] text-[var(--text-muted)]">UTF-8 / Latin-1 · auto delimiter</div>
             </div>
           </div>
         )}
-        <span className="shrink-0 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-[11px] text-zinc-300">
+        <span className="shrink-0 rounded border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 font-sans text-xs font-medium text-[var(--text-primary)]">
           {file ? 'Replace' : 'Select'}
         </span>
       </label>
@@ -374,25 +374,25 @@ function App() {
 
   if (view === 'landing') {
     return (
-      <div className="min-h-screen bg-[#09090B] text-zinc-100">
-        <header className="sticky top-0 z-40 h-12 border-b border-zinc-800 bg-[#09090B]/95 backdrop-blur-sm">
+      <div className="min-h-screen bg-[var(--paper)] text-[var(--text-primary)]">
+        <header className="sticky top-0 z-40 h-13 border-b border-[var(--line)] bg-[var(--paper)]/95 backdrop-blur-sm">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded border border-zinc-700 bg-zinc-900">
-                <GitMerge className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="flex h-7 w-7 items-center justify-center rounded border border-[var(--line)] bg-[var(--paper-muted)]">
+                <GitMerge className="h-3.5 w-3.5 text-[var(--signal)]" />
               </span>
-              <span className="text-sm font-semibold tracking-tight">MatchIQ</span>
+              <span className="font-display text-base font-semibold tracking-tight text-[var(--ink)]">MatchIQ</span>
             </div>
 
-            <nav className="hidden items-center gap-6 text-xs text-zinc-400 sm:flex">
-              <a href="#benchmarks" className="hover:text-zinc-100">Benchmarks</a>
-              <a href="#pipeline" className="hover:text-zinc-100">Pipeline</a>
+            <nav className="hidden items-center gap-6 text-xs font-medium text-[var(--text-secondary)] sm:flex">
+              <a href="#benchmarks" className="hover:text-[var(--ink)]">Benchmarks</a>
+              <a href="#pipeline" className="hover:text-[var(--ink)]">Pipeline</a>
             </nav>
 
             <button
               type="button"
               onClick={() => setView('workspace')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ink)] px-3.5 py-1.5 text-xs font-medium text-[var(--paper)] transition-colors hover:bg-[#1E293B]"
             >
               Open Workbench <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -401,17 +401,17 @@ function App() {
 
         <main>
           {/* Split Hero */}
-          <section className="bg-hairline-grid border-b border-zinc-800">
-            <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <section className="border-b border-[var(--line)] bg-[var(--paper-muted)]">
+            <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
               <div className="lg:col-span-6">
-                <div className="mb-4 inline-flex items-center gap-2 rounded border border-zinc-800 bg-zinc-900/90 px-2.5 py-1 font-mono text-[11px] text-zinc-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <div className="mb-4 inline-flex items-center gap-2 rounded border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 font-sans text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--signal)]" />
                   Record Linkage · LightGBM + Isotonic Calibration
                 </div>
-                <h1 className="text-3xl font-semibold tracking-[-0.03em] text-zinc-50 sm:text-5xl sm:leading-[1.08]">
+                <h1 className="text-display font-semibold tracking-[-0.03em] text-[var(--ink)] sm:text-5xl sm:leading-[1.08]">
                   Link messy datasets with calibrated confidence.
                 </h1>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
                   Schema-agnostic entity resolution running entirely locally. Normalizes Indian and international formats, blocks candidate pairs, scores 28 similarity features, and routes borderline matches to a human review queue.
                 </p>
 
@@ -419,7 +419,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => setView('workspace')}
-                    className="inline-flex items-center gap-2 rounded-md bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+                    className="inline-flex items-center gap-2 rounded-md bg-[var(--ink)] px-4 py-2.5 text-xs font-semibold text-[var(--paper)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#1E293B]"
                   >
                     Open Workbench <ArrowRight className="h-3.5 w-3.5" />
                   </button>
@@ -429,9 +429,9 @@ function App() {
                       setView('workspace');
                       handleLoadDemo('quick_demo');
                     }}
-                    className="inline-flex items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800"
+                    className="inline-flex items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--signal)] hover:bg-[var(--signal-soft)]"
                   >
-                    <Play className="h-3.5 w-3.5 text-emerald-400" /> Run Quick Demo
+                    <Play className="h-3.5 w-3.5 text-[var(--signal)]" /> Run Quick Demo
                   </button>
                 </div>
               </div>
@@ -444,41 +444,41 @@ function App() {
 
           {/* Metrics Strip */}
           <section id="benchmarks" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <div className="grid grid-cols-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-[#111113] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+            <div className="grid grid-cols-2 divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
               <div className="p-5">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Blocking Reduction</div>
-                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">98.85%</div>
-                <div className="mt-1 text-xs text-zinc-500">Febrl4 25M grid · 100% completeness</div>
+                <div className="font-sans text-xs font-medium text-[var(--text-secondary)]">Blocking Reduction</div>
+                <div className="mt-1.5 font-display text-2xl font-semibold text-[var(--ink)] tabular-nums">98.85%</div>
+                <div className="mt-1 text-xs text-[var(--text-muted)]">Febrl4 25M grid · 100% completeness</div>
               </div>
               <div className="p-5">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">5-Fold CV F1</div>
-                <div className="mt-1.5 font-mono text-2xl font-semibold text-emerald-400 tabular-nums">0.9960</div>
-                <div className="mt-1 text-xs text-zinc-500">LightGBM on Synthetic-India (E1)</div>
+                <div className="font-sans text-xs font-medium text-[var(--text-secondary)]">5-Fold CV F1</div>
+                <div className="mt-1.5 font-display text-2xl font-semibold text-[var(--signal-ink)] tabular-nums">0.9960</div>
+                <div className="mt-1 text-xs text-[var(--text-muted)]">LightGBM on Synthetic-India (E1)</div>
               </div>
               <div className="p-5">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Hard-Mode F1</div>
-                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">0.9823</div>
-                <div className="mt-1 text-xs text-zinc-500">Phone/email dropped · 20% field dropout</div>
+                <div className="font-sans text-xs font-medium text-[var(--text-secondary)]">Hard-Mode F1</div>
+                <div className="mt-1.5 font-display text-2xl font-semibold text-[var(--ink)] tabular-nums">0.9823</div>
+                <div className="mt-1 text-xs text-[var(--text-muted)]">Phone/email dropped · 20% field dropout</div>
               </div>
               <div className="p-5">
-                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Brier Score</div>
-                <div className="mt-1.5 font-mono text-2xl font-semibold text-zinc-100 tabular-nums">0.00021</div>
-                <div className="mt-1 text-xs text-zinc-500">Isotonic calibration · T=0.29 / 0.80</div>
+                <div className="font-sans text-xs font-medium text-[var(--text-secondary)]">Brier Score</div>
+                <div className="mt-1.5 font-display text-2xl font-semibold text-[var(--ink)] tabular-nums">0.00021</div>
+                <div className="mt-1 text-xs text-[var(--text-muted)]">Isotonic calibration · T=0.29 / 0.80</div>
               </div>
             </div>
 
             {/* Benchmarks Table */}
-            <div className="mt-8 overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
-              <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+            <div className="mt-8 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)]">
+              <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--paper-muted)] px-4 py-3">
+                <h2 className="text-xs font-semibold text-[var(--text-primary)]">
                   Measured Baseline vs. ML Comparison (E1 · 5-Fold Entity Split)
                 </h2>
-                <span className="font-mono text-[11px] text-zinc-500">experiments/results/e01_*.csv</span>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">experiments/results/e01_*.csv</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-zinc-800 bg-zinc-900/50 font-mono text-[11px] text-zinc-400">
+                    <tr className="border-b border-[var(--line)] bg-[var(--paper-muted)]/60 font-sans text-xs text-[var(--text-secondary)]">
                       <th className="px-4 py-2.5 font-medium">Model</th>
                       <th className="px-4 py-2.5 font-medium">Synthetic-India F1</th>
                       <th className="px-4 py-2.5 font-medium">Hard-Mode F1</th>
@@ -486,16 +486,16 @@ function App() {
                       <th className="px-4 py-2.5 text-right font-medium">Inference</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/70 font-mono tabular-nums">
+                  <tbody className="divide-y divide-[var(--line)]/70 font-sans tabular-nums">
                     {BENCHMARK_ROWS.map((r) => (
-                      <tr key={r.model} className={r.active ? 'bg-emerald-500/[0.06]' : 'hover:bg-zinc-900/40'}>
-                        <td className={`px-4 py-2.5 font-sans text-xs font-medium ${r.active ? 'text-emerald-300' : 'text-zinc-200'}`}>
+                      <tr key={r.model} className={r.active ? 'bg-[var(--signal-soft)]/70' : 'hover:bg-[var(--paper-muted)]/50'}>
+                        <td className={`px-4 py-2.5 font-sans text-xs font-semibold ${r.active ? 'text-[var(--signal-ink)]' : 'text-[var(--text-primary)]'}`}>
                           {r.model}
                         </td>
-                        <td className="px-4 py-2.5 text-zinc-300">{r.india}</td>
-                        <td className="px-4 py-2.5 text-zinc-300">{r.hard}</td>
-                        <td className="px-4 py-2.5 text-zinc-300">{r.febrl}</td>
-                        <td className="px-4 py-2.5 text-right text-zinc-400">{r.latency}</td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-primary)]">{r.india}</td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-primary)]">{r.hard}</td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-primary)]">{r.febrl}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[11px] text-[var(--text-secondary)]">{r.latency}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -506,7 +506,7 @@ function App() {
 
           {/* Pipeline Stages */}
           <section id="pipeline" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-            <div className="grid grid-cols-1 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-[#111113] md:grid-cols-4 md:divide-x md:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)] md:grid-cols-4 md:divide-x md:divide-y-0">
               {[
                 ['01 / Normalize', 'City alias tables, +91 phone parsing, address abbreviations, honorific removal, and ISO dates.'],
                 ['02 / Block', 'Union of exact contact keys, Metaphone name-keys, and capped token blocking (max size 1,000).'],
@@ -514,8 +514,8 @@ function App() {
                 ['04 / Resolve', 'Greedy 1-to-1 conflict resolution, human triage queue, and side-by-side CSV export.'],
               ].map(([title, desc]) => (
                 <div key={title} className="p-5">
-                  <div className="font-mono text-xs font-semibold text-zinc-200">{title}</div>
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">{desc}</p>
+                  <div className="font-mono text-xs font-semibold text-[var(--signal-ink)]">{title}</div>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{desc}</p>
                 </div>
               ))}
             </div>
@@ -527,7 +527,7 @@ function App() {
 
   if (view === 'workspace') {
     return (
-      <div className="min-h-screen bg-[#09090B] text-zinc-100">
+      <div className="min-h-screen bg-[var(--paper)] text-[var(--text-primary)]">
         <TopBar
           currentView="workspace"
           canMap={Boolean(datasetA && datasetB)}
@@ -539,14 +539,14 @@ function App() {
         />
 
         <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-          <div className="mb-6 flex flex-col justify-between gap-2 border-b border-zinc-800 pb-5 sm:flex-row sm:items-end">
+          <div className="mb-6 flex flex-col justify-between gap-2 border-b border-[var(--line)] pb-5 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Dataset Ingestion</h1>
-              <p className="mt-1 text-xs text-zinc-400">
+              <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Dataset Ingestion</h1>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Mount two CSV files to profile schemas and detect delimiters, or load a benchmark preset.
               </p>
             </div>
-            <span className="font-mono text-[11px] text-zinc-500">CSV · UTF-8 / Latin-1</span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">CSV · UTF-8 / Latin-1</span>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -583,51 +583,51 @@ function App() {
           </div>
 
           {uploadError && (
-            <div className="mt-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 font-mono text-xs text-rose-300">
+            <div className="mt-4 rounded-md border border-[var(--noise)] bg-[var(--noise-soft)] px-4 py-2.5 font-sans text-xs text-[var(--noise)]">
               {uploadError}
             </div>
           )}
 
           <div className="mt-5 flex items-center justify-between">
-            <span className="font-mono text-xs text-zinc-500">
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
               {fileA && fileB ? 'Ready to upload and profile.' : 'Select both CSV files to continue.'}
             </span>
             <button
               type="button"
               disabled={!fileA || !fileB || uploading}
               onClick={handleUpload}
-              className="inline-flex items-center gap-2 rounded-md bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--ink)] px-4 py-2 text-xs font-semibold text-[var(--paper)] transition-colors hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {uploading ? 'Uploading & Profiling...' : <>Continue to Schema Mapping <ArrowRight className="h-3.5 w-3.5" /></>}
             </button>
           </div>
 
           {/* Benchmark Presets Table */}
-          <div className="mt-10 overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
-            <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-                <Database className="h-3.5 w-3.5 text-zinc-400" />
+          <div className="mt-10 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--paper-muted)] px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                <Database className="h-3.5 w-3.5 text-[var(--signal)]" />
                 Built-in Benchmark Presets
               </div>
-              <span className="font-mono text-[11px] text-zinc-500">data/test_datasets/</span>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">data/test_datasets/</span>
             </div>
             <table className="w-full text-left text-xs">
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[var(--line)]/80">
                 {DEMO_PRESETS.map((preset) => {
                   const busy = loadingPreset === preset.id;
                   return (
-                    <tr key={preset.id} className="hover:bg-zinc-900/40">
-                      <td className="px-4 py-3 font-mono text-xs font-medium text-zinc-200">{preset.name}</td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-400 tabular-nums">{preset.rows}</td>
-                      <td className="hidden px-4 py-3 text-xs text-zinc-400 sm:table-cell">{preset.desc}</td>
+                    <tr key={preset.id} className="hover:bg-[var(--paper-muted)]/50">
+                      <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--text-primary)]">{preset.name}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">{preset.rows}</td>
+                      <td className="hidden px-4 py-3 text-xs text-[var(--text-secondary)] sm:table-cell">{preset.desc}</td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
                           disabled={Boolean(loadingPreset)}
                           onClick={() => handleLoadDemo(preset.id)}
-                          className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-3 py-1 font-mono text-[11px] text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-40"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--paper)] px-3 py-1 font-sans text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--signal)] hover:bg-[var(--signal-soft)] disabled:opacity-40"
                         >
-                          {busy ? 'Loading...' : <><Check className="h-3 w-3 text-emerald-400" /> Load</>}
+                          {busy ? 'Loading...' : <><Check className="h-3 w-3 text-[var(--signal)]" /> Load</>}
                         </button>
                       </td>
                     </tr>

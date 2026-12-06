@@ -61,47 +61,47 @@ function DatasetSummaryCell({ label, dataset, preview }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{label}</span>
-            <span className="truncate font-mono text-xs font-medium text-zinc-100">{dataset?.filename}</span>
+            <span className="font-sans text-xs font-medium text-[var(--text-muted)]">{label}</span>
+            <span className="truncate font-sans text-xs font-medium text-[var(--text-primary)]">{dataset?.filename}</span>
           </div>
-          <div className="mt-1 flex items-center gap-3 font-mono text-[11px] text-zinc-400 tabular-nums">
+          <div className="mt-1 flex items-center gap-3 font-sans text-[11px] text-[var(--text-muted)] tabular-nums">
             <span>{dataset?.row_count?.toLocaleString() ?? 0} rows</span>
-            <span className="text-zinc-700">·</span>
+            <span className="text-[var(--text-muted)]">·</span>
             <span>{dataset?.profile_data?.cols ?? cols.length} cols</span>
-            <span className="text-zinc-700">·</span>
+            <span className="text-[var(--text-muted)]">·</span>
             <span>{(100 - avgMissing).toFixed(1)}% non-null</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-[11px] text-zinc-300 hover:border-zinc-500 hover:text-white"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 font-sans text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
         >
           <Eye className="h-3 w-3" /> Preview {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
       </div>
 
       {open && rows.length > 0 && (
-        <div className="mt-3 overflow-x-auto rounded border border-zinc-800 bg-[#09090B]">
-          <table className="w-full text-left font-mono text-[11px]">
+        <div className="mt-3 overflow-x-auto rounded border border-[var(--line)] bg-[var(--paper-muted)]">
+          <table className="w-full text-left font-sans text-[11px]">
             <thead>
-              <tr className="border-b border-zinc-800 bg-zinc-900/60 text-zinc-400">
+              <tr className="border-b border-[var(--line)] bg-[var(--paper-muted)]/60 text-[var(--text-muted)]">
                 {previewCols.map((c) => (
                   <th key={c} className="whitespace-nowrap px-2.5 py-1.5 font-normal">
                     {c}{' '}
                     {missingMap[c] > 0 && (
-                      <span className="text-amber-400/80">({missingMap[c]}%)</span>
+                      <span className="text-[var(--uncertain)]/80">({missingMap[c]}%)</span>
                     )}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-[var(--line)]/60">
               {rows.slice(0, 5).map((r, idx) => (
-                <tr key={idx} className="text-zinc-300">
+                <tr key={idx} className="text-[var(--text-primary)]">
                   {previewCols.map((c) => (
                     <td key={c} className="max-w-[140px] truncate whitespace-nowrap px-2.5 py-1">
-                      {r[c] ?? <span className="text-zinc-600">NULL</span>}
+                      {r[c] ?? <span className="text-[var(--noise)]">NULL</span>}
                     </td>
                   ))}
                 </tr>
@@ -217,7 +217,7 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100">
+    <div className="min-h-screen bg-[var(--paper)] text-[var(--text-primary)]">
       <TopBar
         currentView="mapping"
         canMap
@@ -232,26 +232,26 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
         {/* Toolbar */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-zinc-100">Schema Mapping</h1>
-            <p className="text-xs text-zinc-400">
+            <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)]">Schema Mapping</h1>
+            <p className="text-xs text-[var(--text-secondary)]">
               Select raw columns per canonical field. Selecting multiple columns concatenates them in numbered order.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-xs text-zinc-300 tabular-nums">
+            <span className="rounded border border-[var(--line)] bg-[var(--paper-muted)] px-2.5 py-1 font-sans text-xs font-medium text-[var(--text-secondary)] tabular-nums">
               {linkedCount}/{CANONICAL_FIELDS.length} linked
             </span>
             <button
               type="button"
               onClick={runAutoMap}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--paper-muted)]"
             >
-              <Wand2 className="h-3.5 w-3.5 text-zinc-400" /> Auto-map
+              <Wand2 className="h-3.5 w-3.5 text-[var(--signal)]" /> Auto-map
             </button>
             <button
               type="button"
               onClick={clearMapping}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--paper-muted)] hover:text-[var(--text-primary)]"
             >
               <Trash2 className="h-3.5 w-3.5" /> Clear
             </button>
@@ -259,7 +259,7 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
               type="button"
               disabled={starting || linkedCount === 0}
               onClick={handleStartJob}
-              className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ink)] px-4 py-1.5 text-xs font-semibold text-[var(--paper)] transition-colors hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {starting ? 'Starting...' : <>Run Matching Job <ArrowRight className="h-3.5 w-3.5" /></>}
             </button>
@@ -267,23 +267,23 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
         </div>
 
         {/* Dataset Summary Split Bar */}
-        <div className="mb-5 grid grid-cols-1 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-[#111113] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <div className="mb-5 grid grid-cols-1 divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <DatasetSummaryCell label="Primary (A)" dataset={datasetA} preview={previewA} />
           <DatasetSummaryCell label="Candidate (B)" dataset={datasetB} preview={previewB} />
         </div>
 
         {errorMsg && (
-          <div className="mb-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 font-mono text-xs text-rose-300">
+          <div className="mb-4 rounded-md border border-[var(--noise)] bg-[var(--noise-soft)] px-4 py-2.5 font-sans text-xs text-[var(--noise)]">
             {errorMsg}
           </div>
         )}
 
         {/* Dense Spreadsheet-Style Mapping Matrix */}
-        <div className="overflow-hidden rounded-lg border border-zinc-800 bg-[#111113]">
+        <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-sm)]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-zinc-800 bg-zinc-900/70 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                <tr className="border-b border-[var(--line)] bg-[var(--paper-muted)] font-sans text-[var(--text-secondary)]">
                   <th className="w-48 px-4 py-2.5 font-medium">Canonical Field</th>
                   <th className="px-4 py-2.5 font-medium">Primary (A) Columns</th>
                   <th className="px-4 py-2.5 font-medium">Candidate (B) Columns</th>
@@ -291,7 +291,7 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
                   <th className="w-28 px-4 py-2.5 text-right font-medium">State</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[var(--line)]/80">
                 {CANONICAL_FIELDS.map((field) => {
                   const selA = mapping[field.id]?.a || [];
                   const selB = mapping[field.id]?.b || [];
@@ -301,10 +301,10 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
                   const liveB = sampleConcat(sampleB, selB);
 
                   return (
-                    <tr key={field.id} className="align-top hover:bg-zinc-900/35">
+                    <tr key={field.id} className="align-top hover:bg-[var(--paper-muted)]">
                       <td className="px-4 py-3">
-                        <div className="font-mono text-xs font-semibold text-zinc-100">{field.label}</div>
-                        <div className="mt-0.5 text-[11px] text-zinc-500">{field.hint}</div>
+                        <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">{field.label}</div>
+                        <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{field.hint}</div>
                       </td>
 
                       <td className="px-4 py-3">
@@ -317,14 +317,14 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
                                 key={col}
                                 type="button"
                                 onClick={() => toggleColumn(field.id, 'a', col)}
-                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-sans text-[11px] transition-colors ${
                                   active
-                                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                                    : 'border-zinc-800 bg-[#09090B] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+                                    ? 'border-[var(--signal)] bg-[var(--signal-soft)] text-[var(--signal-ink)] font-medium'
+                                    : 'border-[var(--line)] bg-[var(--paper)] text-[var(--text-secondary)] hover:border-[var(--signal)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 {active && selA.length > 1 && (
-                                  <span className="rounded bg-emerald-400/20 px-1 text-[9px] font-semibold text-emerald-200">
+                                  <span className="rounded bg-[var(--signal-soft)] px-1 text-[9px] font-semibold text-[var(--signal)]">
                                     {idx + 1}
                                   </span>
                                 )}
@@ -345,14 +345,14 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
                                 key={col}
                                 type="button"
                                 onClick={() => toggleColumn(field.id, 'b', col)}
-                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-sans text-[11px] transition-colors ${
                                   active
-                                    ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                                    : 'border-zinc-800 bg-[#09090B] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+                                    ? 'border-[var(--uncertain)] bg-[var(--uncertain-soft)] text-[var(--uncertain-ink)] font-medium'
+                                    : 'border-[var(--line)] bg-[var(--paper)] text-[var(--text-secondary)] hover:border-[var(--signal)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 {active && selB.length > 1 && (
-                                  <span className="rounded bg-sky-400/20 px-1 text-[9px] font-semibold text-sky-200">
+                                  <span className="rounded bg-[var(--uncertain-soft)] px-1 text-[9px] font-semibold text-[var(--uncertain)]">
                                     {idx + 1}
                                   </span>
                                 )}
@@ -363,30 +363,30 @@ export default function MappingView({ datasetA, datasetB, lastJobId, jobComplete
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px]">
+                      <td className="px-4 py-3 font-sans text-[11px]">
                         {liveA || liveB ? (
                           <div className="space-y-0.5">
-                            <div className="truncate text-zinc-300">
-                              <span className="text-zinc-500">A:</span> {liveA || '—'}
+                            <div className="truncate text-[var(--text-primary)]">
+                              <span className="text-[var(--text-muted)]">A:</span> {liveA || '—'}
                             </div>
-                            <div className="truncate text-zinc-300">
-                              <span className="text-zinc-500">B:</span> {liveB || '—'}
+                            <div className="truncate text-[var(--text-primary)]">
+                              <span className="text-[var(--text-muted)]">B:</span> {liveB || '—'}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-zinc-600">—</span>
+                          <span className="text-[var(--text-muted)]">—</span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-right font-mono text-[11px]">
+                      <td className="px-4 py-3 text-right font-sans text-[11px] font-medium">
                         <span
                           className={`inline-flex items-center gap-1.5 ${
-                            linked ? 'text-emerald-400' : single ? 'text-amber-400' : 'text-zinc-500'
+                            linked ? 'text-[var(--signal-ink)]' : single ? 'text-[var(--uncertain-ink)]' : 'text-[var(--text-muted)]'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              linked ? 'bg-emerald-400' : single ? 'bg-amber-400' : 'bg-zinc-600'
+                              linked ? 'bg-[var(--signal)]' : single ? 'bg-[var(--uncertain)]' : 'bg-[var(--noise)]'
                             }`}
                           />
                           {linked ? 'Linked' : single ? '1-sided' : 'Off'}
